@@ -21,7 +21,11 @@ int main() {
     const auto request = RecoveryRequest::take();
     // Recovery itself faulted last time: its menu, not an auto-start into the same fault (taken once).
     const bool faulted = ResetRecord::takeRecoveryFault(ResetRecord::retained());
+#ifdef OPENOSC_RESET_LOADER
+    const bool menuKeyHeld = (Keypad::read() & (Keypad::F1 | Keypad::F2)) != 0;
+#else
     const bool menuKeyHeld = (Keypad::read() & Keypad::F2) != 0;
+#endif
     const bool recoveryRequested = menuKeyHeld || request.recovery || faulted;
     Display screen;
     UpdateOperation update(screen);

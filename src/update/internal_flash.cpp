@@ -1,6 +1,9 @@
 #include "openosc/update/internal_flash.hpp"
 #include "openosc/update/layout.hpp"
 #include "openosc/platform/board.hpp"
+#ifdef OPENOSC_RESET_LOADER
+#include "openosc/update/loader_update.hpp"
+#endif
 
 namespace openosc {
 namespace {
@@ -14,6 +17,12 @@ bool valid(uint32_t address, size_t size) {
 }
 }
 bool InternalFlash::fail(const char* message) { error_ = message; return false; }
+bool InternalFlash::permitted(uint32_t address, size_t bytes) const {
+#ifdef OPENOSC_RESET_LOADER
+    if (region_ == Region::Loader) return loader::writable(address, bytes);
+#endif
+    return valid(address, bytes);
+}
 bool InternalFlash::wait(uint32_t address) {
     const uint32_t base = controller(address), start = Board::milliseconds();
     while (reg(base + 0x10) & 7) {
@@ -36,7 +45,7 @@ bool InternalFlash::unlock(uint32_t address) {
     return wait(address);
 }
 bool InternalFlash::eraseSector(uint32_t address) {
-    if ((address & (layout::SectorBytes - 1)) || !valid(address, layout::SectorBytes))
+    if ((address & (layout::SectorBytes - 1)) || !permitted(address, layout::SectorBytes))
         return fail("PROTECTED FLASH ERASE REJECTED");
     if (!unlock(address)) return false;
     const uint32_t base = controller(address);
@@ -49,7 +58,7 @@ bool InternalFlash::eraseSector(uint32_t address) {
     return result;
 }
 bool InternalFlash::program(uint32_t address, const void* data, size_t size) {
-    if ((address & 15) || (size & 15) || !valid(address, size) || (!data && size))
+    if ((address & 15) || (size & 15) || (!data && size) || !permitted(address, size))
         return fail("PROTECTED FLASH WRITE REJECTED");
     const auto* source = static_cast<const uint32_t*>(data);
     while (size) {

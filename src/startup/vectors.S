@@ -16,6 +16,7 @@
 .section .isr_vector,"a",%progbits
 .global image_vectors
 image_vectors:
+.macro bootstrap_vectors
 .word _estack
 .word Reset_Handler
 .rept 5                 /* NMI, HardFault, MemManage, BusFault, UsageFault */
@@ -28,6 +29,12 @@ core_reserved           /* 7..10 */
 .rept 157               /* PendSV, SysTick, IRQ 0..154 */
 .word Bootstrap_Fault
 .endr
+.endm
+bootstrap_vectors
+#if defined(OPENOSC_RESET_LOADER) && !defined(OPENOSC_GD32H737)
+.section .reset_alias,"a",%progbits
+bootstrap_vectors
+#endif
 
 .section .rodata.vectors,"a",%progbits
 .balign 4

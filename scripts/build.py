@@ -31,6 +31,9 @@ if gd32:
     env.Replace(BOARD_F_CPU="400000000L")  # Recovery and application startup before restoring settings.
     env.Append(CPPDEFINES=["OPENOSC_GD32H737"], LINKFLAGS=["-Wl,--defsym=__openosc_gd32h737=1"])
 image_kind = env.GetProjectOption("custom_openosc_image")
+if image_kind in ("application", "bootloader"):
+    version = (root / "VERSION").read_text().strip()
+    env.Append(CPPDEFINES=[("OPENOSC_VERSION", '\\"' + version + '\\"')])
 if gd32 and image_kind == "application":
     # Materialize constants in instructions instead of loading literal pools
     # via the data cache during flash instruction fetches. Apply at LTO too.
@@ -138,8 +141,6 @@ if image_kind == "application":
     env.BoardConfig().update("upload.maximum_size", board.max_payload)
     env.Append(LINKFLAGS=[f"-Wl,--defsym=__openosc_flash_end=0x{board.flash_end:08X}"])
     env.Append(LIBS=["m"])
-    version = (root / "VERSION").read_text().strip()
-    env.Append(CPPDEFINES=[("OPENOSC_VERSION", '\\"' + version + '\\"')])
 
     def package_application(source, target, env):
         import importlib.util
@@ -159,6 +160,20 @@ if image_kind == "application":
               f"{resource}")
 
     env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", package_application)
+elif image_kind == "bootloader":
+    import reset_loader
+    env.BoardConfig().update("upload.maximum_size", (256 if gd32 else 240) * 1024)
+
+    def package_loader(source, target, env):
+        image = Path(str(target[0]))
+        # Replace PlatformIO's flat intermediate: it spans protected sectors.
+        reset_loader.build(image.with_suffix(".elf"), image, board.image_board_id, gd32)
+
+    env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", package_loader)
+    def require_addressed_upload(source, target, env):
+        sys.exit("Use the MCU-specific sparse HEX with an SWD programmer; firmware.bin is only the reset segment.")
+
+    env.AddPreAction("upload", require_addressed_upload)
 elif image_kind == "recovery":
     import bin_to_ztk  # noqa: E402
     if gd32:

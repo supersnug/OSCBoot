@@ -22,7 +22,9 @@ void Display::rectangle(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t
 void Display::text(unsigned x, unsigned y, const char* message, uint16_t color) {
     for (; *message && x < Width; ++message, x += 6) {
         char ch = *message;
+#ifndef OPENOSC_RESET_LOADER
         if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
+#endif
         unsigned glyph = 0;
         while (font::Alphabet[glyph] && font::Alphabet[glyph] != ch) ++glyph;
         if (!font::Alphabet[glyph]) continue;

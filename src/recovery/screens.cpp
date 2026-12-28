@@ -15,7 +15,12 @@ void RecoveryScreens::frame(const char* title, const char* footer) {
     screen_.text(8, 226, footer, Display::Cyan);
 }
 void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, const char* status, bool updateFolderError) {
+#ifdef OPENOSC_RESET_LOADER
+    frame("OSCBoot", "UP/DOWN  MENU=OK  F4=BACK");
+    screen_.text(72, 10, "Based on OpenOSC Recovery v" OPENOSC_VERSION);
+#else
     frame("OPENOSC RECOVERY", "UP/DOWN  MENU=OK  F4=BACK");
+#endif
     // The order the recovery guides give; FORMAT EXTERNAL DISK, which loses every file, set apart in red.
     constexpr unsigned Format = unsigned(RecoveryAction::Format);
     for (unsigned i = 0; i < RecoveryItemCount; ++i) {
@@ -30,7 +35,11 @@ void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, co
     if (updateFolderError) screen_.text(8, 204, "UPDATE FOLDER ERROR. RUN CHECK / REPAIR FAT.", Display::Red);
     else {
         char images[48];
+#ifdef OPENOSC_RESET_LOADER
+        std::snprintf(images, sizeof images, "%s: OSC, BIN, OBL", storage::Layout::Update);
+#else
         std::snprintf(images, sizeof images, "IMAGES: %s/*.OSC, *.BIN", storage::Layout::Update);
+#endif
         screen_.text(8, 204, images);
     }
     screen_.present();
@@ -41,7 +50,7 @@ void RecoveryScreens::files(const ImageCatalog& catalog, unsigned selected) {
     frame(title, "LEFT/RIGHT=PAGE  MENU=OK  F4=BACK");
     screen_.text(8, 34, "PAGE:"); screen_.number(44, 34, catalog.page() + 1);
     screen_.text(110, 34, "FILES:"); screen_.number(152, 34, catalog.total());
-    if (!catalog.count()) screen_.text(8, 66, "NO .OSC/.BIN FILES. COPY FROM PC.");
+    if (!catalog.count()) screen_.text(8, 66, "NO UPDATE FILES. COPY FROM PC.");
     for (unsigned i = 0; i < catalog.count(); ++i) {
         if (i == selected) screen_.rectangle(8, 56 + i * 28, 304, 22, Display::Selected);
         screen_.text(12, 64 + i * 28, catalog.name(i));

@@ -85,6 +85,11 @@ void Reset_Handler() {
 #ifndef OPENOSC_APPLICATION
     auto* source = &_sitext;
     for (auto* p = &_stext; p < &_etext; ++p) *p = *source++;
+#ifdef OPENOSC_RESET_LOADER
+    extern uint32_t _siconstants, _sconstants, _econstants;
+    source = &_siconstants;
+    for (auto* p = &_sconstants; p < &_econstants; ++p) *p = *source++;
+#endif
 #endif
     auto* sourceData = &_sidata;
     for (auto* p = &_sdata; p < &_edata; ++p) *p = *sourceData++;

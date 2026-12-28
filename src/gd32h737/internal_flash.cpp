@@ -3,6 +3,9 @@
 #include "openosc/platform/board.hpp"
 #include "openosc/gd32h737/fmc.hpp"
 #include <cstring>
+#ifdef OPENOSC_RESET_LOADER
+#include "openosc/update/loader_update.hpp"
+#endif
 
 namespace openosc {
 namespace {
@@ -11,11 +14,17 @@ constexpr bool writable(uint32_t address, size_t size) {
     return address >= layout::ApplicationBase && address < layout::FlashEnd &&
            size && size <= layout::FlashEnd - address;
 }
-static_assert(layout::SectorBytes == 4096 && layout::FlashEnd == 0x083c0000);
+static_assert(layout::SectorBytes == 4096 && layout::FlashEnd <= 0x083c0000);
 static_assert(!writable(layout::LoaderBase, 4) && !writable(layout::CalibrationBase, 4));
 static_assert(writable(layout::FlashEnd - 4, 4) && !writable(layout::FlashEnd - 4, 8));
 }
 
+bool InternalFlash::permitted(uint32_t address, size_t bytes) const {
+#ifdef OPENOSC_RESET_LOADER
+    if (region_ == Region::Loader) return loader::writable(address, bytes);
+#endif
+    return writable(address, bytes);
+}
 bool InternalFlash::fail(const char *message) {
     error_ = message;
     return false;
@@ -42,7 +51,7 @@ bool InternalFlash::unlock(uint32_t address) {
 // Keep the validation boundary intact even when LTO can infer constraints
 // from the current installer callers (notably a nonzero write length).
 [[gnu::noipa]] bool InternalFlash::eraseSector(uint32_t address) {
-    if ((address % layout::SectorBytes) || !writable(address, layout::SectorBytes))
+    if ((address % layout::SectorBytes) || !permitted(address, layout::SectorBytes))
         return fail("PROTECTED FLASH ERASE REJECTED");
     if (!unlock(address)) return false;
     startErase(address);
@@ -56,7 +65,7 @@ bool InternalFlash::unlock(uint32_t address) {
 }
 
 [[gnu::noipa]] bool InternalFlash::program(uint32_t address, const void *data, size_t size) {
-    if (!data || !writable(address, size) || (address | size) % layout::ProgramBytes)
+    if (!data || (address | size) % layout::ProgramBytes || !permitted(address, size))
         return fail("PROTECTED FLASH WRITE REJECTED");
     if (!unlock(address)) return false;
     const auto *source = static_cast<const uint8_t *>(data);
