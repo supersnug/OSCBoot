@@ -1,6 +1,10 @@
-# OSCBoot
+# OSCBoot 0.1.0 (pre-release)
 
-OSCBoot is the ZT-706S bootloader based on OpenOSC Recovery. [Build, install via SWD, or update OSCBoot](docs/ZT706S_BOOTLOADER.md).
+OSCBoot is the ZT-706S bootloader based on OpenOSC Recovery v0.24.7. Hold **F1 or F2** at power-on to enter recovery.
+
+[Download the pre-release](https://github.com/Sarulean/OSCBoot/releases/tag/v0.1.0) · [OSCBoot Wiki](https://github.com/Sarulean/OSCBoot/wiki) · [Browse the guides in this repository](docs/wiki/Home.md)
+
+Both MCU images were built and tested with a simulated flash installer. Neither has been verified on hardware.
 
 ## Upstream OpenOSC
 

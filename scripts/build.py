@@ -162,6 +162,8 @@ if image_kind == "application":
     env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", package_application)
 elif image_kind == "bootloader":
     import reset_loader
+    loader_version = (root / "OSCBOOT_VERSION").read_text().strip()
+    env.Append(CPPDEFINES=[("OSCBOOT_VERSION", '\\"' + loader_version + '\\"')])
     env.BoardConfig().update("upload.maximum_size", (256 if gd32 else 240) * 1024)
 
     def package_loader(source, target, env):
