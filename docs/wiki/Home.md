@@ -1,4 +1,6 @@
-# OSCBoot 0.2.0 (pre-release)
+# OpenOSC
+
+This wiki covers **OSCBoot 0.2.0 (pre-release)**.
 
 OSCBoot starts the OpenOSC Application on the ZT-706S and, experimentally, the ZT-703S. Hold **F1 or F2** during reset to open its recovery menu. This pre-release is based on **OpenOSC Recovery v0.24.7**. The two version numbers identify different projects.
 
