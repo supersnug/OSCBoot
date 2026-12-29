@@ -4,8 +4,7 @@
 #include <cstddef>
 
 namespace openosc {
-// Recovery's volume before an action that reads or writes one /openosc branch (UPDATE for an install,
-// BACKUP for the factory backup), each failure told apart: the NOR or its block device is unavailable;
+// Recovery's volume before opening the update directory. Possible failures: the NOR or its block device is unavailable;
 // FatFs does not mount the volume; the branch is missing and cannot be created, either for lack of a
 // free cluster (DiskFull) or for another FatFs reason (BranchMissing). A full volume with an existing
 // update directory can still list its images.

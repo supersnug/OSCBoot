@@ -26,11 +26,10 @@ void RecoveryController::filesKey(uint32_t key) {
             message("IMAGE REJECTED", "IMAGE PATH TOO LONG");
             return;
         }
-        if (loader::candidate(imagePath_)) {
+        if (action_ == Action::UpdateBootloader) {
             Watchdog::expect(LongOperationMs);
             if (const char* error = loader::stage(imagePath_)) { message("LOADER REJECTED", error); return; }
-        } else
-        if (!update_.inspect(imagePath_)) { message("IMAGE REJECTED", update_.error()); return; }
+        } else if (!update_.inspect(imagePath_)) { message("IMAGE REJECTED", update_.error()); return; }
         yes_ = false;
         state_ = State::Confirm;
         drawConfirm();
@@ -42,16 +41,11 @@ void RecoveryController::drawConfirm() {
         return;
     }
     switch (action_) {
+    case Action::UpdateBootloader:
+        views_.confirm("REPLACE BOOTLOADER?", "POWER LOSS MAY REQUIRE SWD", yes_); break;
     case Action::Update:
-        if (loader::candidate(imagePath_)) {
-            views_.confirm("REPLACE BOOTLOADER?", "POWER LOSS MAY REQUIRE SWD", yes_);
-            break;
-        }
         views_.confirm("INSTALL FIRMWARE?", catalog_.name(file_), yes_, &update_.image(), update_.rawBinary(),
                        PackageValidator::find(update_.package(), ResourceKind::Fonts) != nullptr); break;
-    case Action::Backup:
-        views_.confirm(overwrite_ ? "REPLACE EXISTING FACTORY BACKUP?" : "CREATE FACTORY BACKUP?",
-                       storage::Layout::FactoryBackup, yes_); break;
     case Action::Launch:
         views_.startApplication(update_.image().version, yes_, updated_, deleteResult_); break;
     case Action::PowerOff:
@@ -59,14 +53,17 @@ void RecoveryController::drawConfirm() {
     case Action::CheckFat:
         views_.fatConfirm(fatCheck_.report(), yes_); break;
     case Action::Format: views_.fatFormatConfirm(yes_); break;
-    case Action::Calibration: case Action::Count: break;
+    case Action::Calibration: break;
     }
 }
 // F2 and F3 take the negative and positive choices without navigating first.
 void RecoveryController::confirmKey(uint32_t key) {
     if ((key & (Keypad::F2 | Keypad::F4)) || ((key & Keypad::Menu) && !yes_)) {
         if (state_ == State::DeleteUpdate) offerLaunch();
-        else if (action_ == Action::Update) { state_ = State::Files; views_.files(catalog_, file_); }
+        else if (action_ == Action::Update || action_ == Action::UpdateBootloader) {
+            state_ = State::Files;
+            views_.files(catalog_, file_);
+        }
         else if (action_ == Action::CheckFat) { state_ = State::FatReport; views_.fatReport(fatCheck_.report()); }
         else showMain();
         return;
@@ -99,26 +96,21 @@ void RecoveryController::offerLaunch(FRESULT deleteResult) {
     drawConfirm();
 }
 void RecoveryController::perform() {
-    if (action_ == Action::Update) {
-        if (loader::candidate(imagePath_)) {
-            if (disk_.owner() != MediaOwner::Local || !fs_.unmount() || !nor_.restoreLegacyAddressing()) {
-                message("STORAGE ERROR", "CANNOT RELEASE UPDATE FILE"); return;
-            }
-            Watchdog::expect(LongOperationMs);
-            views_.message("WRITING BOOTLOADER", "KEEP POWER CONNECTED");
-            if (loader::install()) screen_.haltForSwdRecovery();
-            SystemReset::now();
+    if (action_ == Action::UpdateBootloader) {
+        if (disk_.owner() != MediaOwner::Local || !fs_.unmount() || !nor_.restoreLegacyAddressing()) {
+            message("STORAGE ERROR", "CANNOT RELEASE UPDATE FILE"); return;
         }
+        Watchdog::expect(LongOperationMs);
+        views_.message("WRITING BOOTLOADER", "KEEP POWER CONNECTED");
+        if (loader::install()) screen_.haltForSwdRecovery();
+        SystemReset::now();
+    }
+    if (action_ == Action::Update) {
         if (!installImage()) return;
         action_ = Action::Launch;
     }
     Watchdog::expect(LongOperationMs);
-    if (action_ == Action::Backup) {
-        screen_.clear();
-        bool success = backup_.create(overwrite_);
-        if (success) { state_ = State::Message; views_.backupResult(backup_.crc()); }
-        else message("BACKUP FAILED", backup_.error());
-    } else if (action_ == Action::CheckFat) {
+    if (action_ == Action::CheckFat) {
         repairFat();
     } else if (action_ == Action::Format) {
         formatStorage();

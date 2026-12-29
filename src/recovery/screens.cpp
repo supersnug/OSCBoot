@@ -19,12 +19,12 @@ void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, co
     screen_.text(8, 3, "OSCBoot " OSCBOOT_VERSION " (pre-release)", Display::Cyan);
     screen_.text(8, 14, "Based on OpenOSC Recovery v" OPENOSC_VERSION);
     // The order the recovery guides give; FORMAT EXTERNAL DISK, which loses every file, set apart in red.
-    constexpr unsigned Format = unsigned(RecoveryAction::Format);
     for (unsigned i = 0; i < RecoveryItemCount; ++i) {
-        const int y = 32 + int(i) * 18 + (i >= Format ? 4 : 0);
-        if (i == Format) screen_.rectangle(8, y - 3, 304, 1, Display::Red);
+        const bool format = RecoveryItems[i].action == RecoveryAction::Format;
+        const int y = 32 + int(i) * 18 + (format ? 4 : 0);
+        if (format) screen_.rectangle(8, y - 3, 304, 1, Display::Red);
         if (i == selected) screen_.rectangle(8, y, 304, 16, Display::Selected);
-        screen_.text(16, y + 4, RecoveryItems[i], i == Format ? Display::Red : Display::White);
+        screen_.text(16, y + 4, RecoveryItems[i].label, format ? Display::Red : Display::White);
     }
     screen_.text(8, 164, "NOR:"); screen_.number(38, 164, jedec, 6, 16);
     screen_.number(92, 164, bytes / (1024 * 1024)); screen_.text(110, 164, "MIB");
@@ -39,11 +39,13 @@ void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, co
 }
 void RecoveryScreens::files(const ImageCatalog& catalog, unsigned selected) {
     char title[40];
-    std::snprintf(title, sizeof title, "SELECT FIRMWARE %s", storage::Layout::Update);
+    std::snprintf(title, sizeof title, "SELECT %s %s", catalog.bootloader() ? "BOOTLOADER" : "FIRMWARE",
+                  storage::Layout::Update);
     frame(title, "LEFT/RIGHT=PAGE  MENU=OK  F4=BACK");
     screen_.text(8, 34, "PAGE:"); screen_.number(44, 34, catalog.page() + 1);
     screen_.text(110, 34, "FILES:"); screen_.number(152, 34, catalog.total());
-    if (!catalog.count()) screen_.text(8, 66, "NO UPDATE FILES. COPY FROM PC.");
+    if (!catalog.count()) screen_.text(8, 66, catalog.bootloader() ? "NO .OBL FILES. COPY FROM PC."
+                                                                   : "NO .OSC OR .BIN FILES. COPY FROM PC.");
     for (unsigned i = 0; i < catalog.count(); ++i) {
         if (i == selected) screen_.rectangle(8, 56 + i * 28, 304, 22, Display::Selected);
         screen_.text(12, 64 + i * 28, catalog.name(i));
@@ -95,13 +97,6 @@ void RecoveryScreens::disconnect(bool yes) {
     confirm("DISCONNECT USB DISK?", "USB DISK WILL DISCONNECT FROM THE PC.", yes);
     screen_.text(8, 64, "FINISH COPYING AND SAFELY EJECT ON THE PC.");
     screen_.text(8, 86, "RECONNECTS WHEN YOU RETURN TO MENU.");
-    screen_.present();
-}
-void RecoveryScreens::backupResult(uint32_t crc) {
-    frame("BACKUP COMPLETE", "MENU=RETURN TO USB DISK  F4=BACK");
-    screen_.text(8, 48, storage::Layout::FactoryBackup);
-    screen_.text(8, 72, "SIZE: 131072 BYTES");
-    screen_.text(8, 94, "CRC32:"); screen_.number(56, 94, crc, 8, 16);
     screen_.present();
 }
 void RecoveryScreens::calibration(unsigned channel, bool hex) {

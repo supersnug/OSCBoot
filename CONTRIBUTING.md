@@ -12,7 +12,7 @@ Bug reports, hardware results, documentation corrections and patches are welcome
 | The problem occurs in the running OpenOSC Application | [OpenOSC issues (upstream)](https://github.com/bve/OpenOSC/issues/new/choose) |
 | You found a security problem | Use the appropriate **private** channel in the [security policy](SECURITY.md). |
 
-The file being installed matters more than the menu name: **UPDATE FIRMWARE** handles both Application updates and OSCBoot self-updates. Use the same distinction for feature requests. Search the relevant tracker first; if a related issue already exists, add your findings there.
+**UPDATE FIRMWARE** handles Application updates; **UPDATE BOOTLOADER** handles OSCBoot self-updates. Use the same distinction for feature requests. Search the relevant tracker first; if a related issue already exists, add your findings there.
 
 ## What makes a useful report?
 

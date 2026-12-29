@@ -21,8 +21,5 @@ struct Layout {
         {Root, false}, {Update, false}, {Settings, false}, {Ui, false}, {Calibration, false},
         {Backup, true}, {SettingsCopyDirectory, true}, {Screenshots, true}, {Captures, true}, {Logs, true},
     };
-    static constexpr const char *FactoryBackup = "/openosc/BACKUP/FACTORY_BOOT_08000000.bin";
-    static constexpr const char *FactoryBackupTemporary = "/openosc/BACKUP/FACTORY_BOOT_08000000.tmp";
-    static constexpr const char *FactoryBackupMetadata = "/openosc/BACKUP/FACTORY_BOOT_08000000.txt";
 };
 } // namespace openosc::storage

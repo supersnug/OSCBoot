@@ -33,7 +33,7 @@ The STM32 map beyond the nominal 128 KiB relies on the ZT-706S/OpenOSC layout. T
 
 ## Field use
 
-Copy a file into `/openosc/UPDATE` over the bootloader's USB mass-storage UI and safely eject the volume. Select the update action, choose the file and confirm:
+Copy a file into `/openosc/UPDATE` over the bootloader's USB mass-storage UI and safely eject the volume. Select **UPDATE FIRMWARE** for an Application or **UPDATE BOOTLOADER** for OSCBoot itself, choose the file and confirm. If your installed build has only **UPDATE FIRMWARE**, use that option for either type.
 
 - **`.OSC` or board-tagged `.BIN`:** validate the board, image bounds, vectors and checksums; install to the linked Application address, verify, then boot. A later normal reset starts the installed image without rewriting it. An interrupted Application write leaves the bootloader available.
 - **`.obl`:** the bootloader stages and validates the entire board-specific replacement in SRAM. After **REPLACE BOOTLOADER?** is confirmed, it erases the reset vector and programs both ranges except the first 16 bytes. It checks the flash readback against the package CRCs using the staged prefix in place of those erased bytes. Only on a match does it write the prefix, read back both complete ranges, and reset.

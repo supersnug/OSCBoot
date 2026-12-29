@@ -56,7 +56,7 @@ void Display::progress(const char* stage, uint32_t done, uint32_t total) {
     number(8, 204, percent); text(30, 204, "/100");
     boot_diagnostics.progress = percent;
     present();
-    Watchdog::progress(); // Recovery's progress screens report real steps (update, backup, FAT check).
+    Watchdog::progress(); // Recovery's progress screens report real steps (update, FAT check).
     Board::service();
 }
 }

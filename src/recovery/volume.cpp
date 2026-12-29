@@ -5,7 +5,7 @@
 namespace openosc {
 RecoveryVolume::Result RecoveryVolume::open(Filesystem& fs, bool storageReady, const char* branch, const fat::Report& report) {
     if (!storageReady) return {Status::NorUnavailable, FR_NOT_READY};
-    // An invalid chain can make a live cluster look free. Update and backup both write to the volume.
+    // An invalid chain can make a live cluster look free when creating the update directory.
     if (report.blocked()) return {Status::NeedsRepair, FR_INT_ERR};
     if (!fs.mount(false)) return {Status::MountFailed, fs.result()};
     const FRESULT prepared = storage::ensureDirectory(branch);

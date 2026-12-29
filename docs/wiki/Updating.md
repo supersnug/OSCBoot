@@ -1,6 +1,6 @@
 # Update from the device
 
-Hold **F1 or F2** at reset. Copy the image to `/openosc/UPDATE` on the USB disk, safely eject it on the computer, then select **UPDATE FIRMWARE** in OSCBoot and choose the file.
+Hold **F1 or F2** at reset. Copy the image to `/openosc/UPDATE` on the USB disk and safely eject it on the computer. Choose **UPDATE FIRMWARE** for Application `.OSC` or `.BIN` files, or **UPDATE BOOTLOADER** for an OSCBoot `.obl`. Each picker shows only its own file types. If your installed build has no **UPDATE BOOTLOADER** option, select the `.obl` under **UPDATE FIRMWARE** instead. This also applies to the original v0.2.1 build.
 
 | File | What it changes |
 |---|---|

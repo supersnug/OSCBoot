@@ -6,6 +6,10 @@
 #include "openosc/update/loader_update.hpp"
 
 namespace openosc {
+bool ImageCatalog::open(bool bootloader) {
+    bootloader_ = bootloader;
+    return load(0);
+}
 bool ImageCatalog::load(unsigned page) {
     count_ = total_ = 0;
     page_ = page;
@@ -14,10 +18,10 @@ bool ImageCatalog::load(unsigned page) {
     FILINFO info{};
     FRESULT result;
     while ((result = f_readdir(&directory, &info)) == FR_OK && info.fname[0]) {
-        if ((info.fattrib & (AM_DIR | AM_HID | AM_SYS))
-            || (ImageFile::kind(info.fname) == ImageFile::Kind::Unsupported
-                && !loader::candidate(info.fname)
-               )) continue;
+        if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
+        const bool matches = bootloader_ ? loader::candidate(info.fname)
+                                         : ImageFile::kind(info.fname) != ImageFile::Kind::Unsupported;
+        if (!matches) continue;
         if (total_ >= page * PageSize && count_ < PageSize)
             std::strcpy(names_[count_++], info.fname);
         ++total_;

@@ -18,7 +18,6 @@ public:
     void startApplication(const char* version, bool yes, bool updated, FRESULT deleteResult);
     void message(const char* title, const char* detail);
     void disconnect(bool yes);
-    void backupResult(uint32_t crc);
     void fatReport(const fat::Report& report);
     void fatConfirm(const fat::Report& report, bool yes); // The report's remedy.
     void fatFormatConfirm(bool yes);

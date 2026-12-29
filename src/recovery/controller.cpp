@@ -65,7 +65,7 @@ void RecoveryController::installRequested() {
     std::snprintf(imagePath_, sizeof imagePath_, "%s/%s", storage::Layout::Update, installName_);
     installName_[0] = 0;
     if (!plain) { message("IMAGE REJECTED", "INVALID FILE NAME"); return; }
-    if (!openVolume(storage::Layout::Update)) return;
+    if (!openUpdateVolume()) return;
     if (!update_.inspect(imagePath_)) { message("IMAGE REJECTED", update_.error()); return; }
     if (!installImage()) return;
     action_ = Action::Launch;
@@ -94,7 +94,8 @@ void RecoveryController::prepareUpdateFolder() {
     const auto volume = RecoveryVolume::open(fs_, storageReady_, storage::Layout::Update, report);
     updateFolderError_ = volume.status != RecoveryVolume::Status::Ready;
 }
-bool RecoveryController::openVolume(const char* branch) {
+bool RecoveryController::openUpdateVolume() {
+    constexpr auto branch = storage::Layout::Update;
     if (storageReady_) {
         Watchdog::expect(LongOperationMs);
         // The host has released the disk. Check the current FAT before permitting a local write.
@@ -105,7 +106,7 @@ bool RecoveryController::openVolume(const char* branch) {
     }
     const auto volume = RecoveryVolume::open(fs_, storageReady_, branch, fatCheck_.report());
     if (volume.status == RecoveryVolume::Status::Ready) {
-        if (branch == storage::Layout::Update) updateFolderError_ = false;
+        updateFolderError_ = false;
         return true;
     }
     RecoveryVolume::detail(volume, branch, disk_.error(), detail_, sizeof detail_);
@@ -131,16 +132,6 @@ bool RecoveryController::releaseHost() {
 void RecoveryController::begin(Action action) {
     action_ = action;
     updated_ = false;
-    if (action == Action::Backup) {
-        message("FACTORY BACKUP", "KEEP YOUR PRE-INSTALL SWD COPY");
-        return;
-    }
-#ifdef OPENOSC_GD32H737
-    if (action == Action::Backup) {
-        message("GD32H737 BOOT", "RECOVERY AT 0x08000000");
-        return;
-    }
-#endif
     if (action == Action::Calibration) {
         state_ = State::Calibration;
         views_.calibration(channel_, hex_);
@@ -148,11 +139,9 @@ void RecoveryController::begin(Action action) {
     }
     if (!releaseHost()) return;
     if (action == Action::CheckFat) { checkFat(); return; } // The explicit check reports everything.
-    // Only the branch the action uses must exist: a full volume missing another one still installs.
-    if ((action == Action::Update || action == Action::Backup)
-        && !openVolume(action == Action::Update ? storage::Layout::Update : storage::Layout::Backup)) return;
-    if (action == Action::Update) {
-        if (!catalog_.load(0)) {
+    if (action == Action::Update || action == Action::UpdateBootloader) {
+        if (!openUpdateVolume()) return;
+        if (!catalog_.open(action == Action::UpdateBootloader)) {
             char detail[40];
             std::snprintf(detail, sizeof detail, "CANNOT READ %s", storage::Layout::Update);
             message("FAT ERROR", detail); return;
@@ -165,7 +154,6 @@ void RecoveryController::begin(Action action) {
             message("CANNOT START APPLICATION", update_.error());
             return;
         }
-        overwrite_ = action == Action::Backup && backup_.exists();
         yes_ = false;
         state_ = State::Confirm;
         drawConfirm();
@@ -176,7 +164,7 @@ void RecoveryController::onKey(uint32_t key) {
     case State::Main:
         if (key & Keypad::Up) selected_ = (selected_ + RecoveryItemCount - 1) % RecoveryItemCount;
         if (key & Keypad::Down) selected_ = (selected_ + 1) % RecoveryItemCount;
-        if (key & Keypad::Menu) begin(static_cast<Action>(selected_));
+        if (key & Keypad::Menu) begin(RecoveryItems[selected_].action);
         else if (key & (Keypad::Up | Keypad::Down)) showMain();
         break;
     case State::Disconnect: disconnectKey(key); break;
