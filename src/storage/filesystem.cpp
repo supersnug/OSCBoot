@@ -9,7 +9,6 @@ bool Filesystem::mount(bool count) {
     registerFatDevice(&disk_);
     result_ = f_mount(&fs_, "", 1);
     mounted_ = result_ == FR_OK;
-    layoutResult_ = FR_OK;
     if (mounted_ && count) refreshFree();
     return mounted_;
 }
@@ -23,11 +22,11 @@ bool Filesystem::unmount() {
     return result_ == FR_OK;
 }
 bool Filesystem::prepareDirectories(storage::DirectorySet directories) {
-    if (disk_.readOnly()) { result_ = layoutResult_ = FR_WRITE_PROTECTED; return false; }
-    layoutResult_ = storage::prepareLayout(directories);
+    if (disk_.readOnly()) { result_ = FR_WRITE_PROTECTED; return false; }
+    const FRESULT layoutResult = storage::prepareLayout(directories);
     const bool counted = refreshFree();
-    if (layoutResult_ != FR_OK) result_ = layoutResult_;
-    return layoutResult_ == FR_OK && counted;
+    if (layoutResult != FR_OK) result_ = layoutResult;
+    return layoutResult == FR_OK && counted;
 }
 bool Filesystem::refreshFree() {
     if (!mounted_) return false;

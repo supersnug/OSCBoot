@@ -254,17 +254,6 @@ void Controller::setAddress(uint8_t address) {
 uint32_t Controller::frame() const {
     return initialized_ ? (device()->DSTS & USB_OTG_DSTS_FNSOF) >> USB_OTG_DSTS_FNSOF_Pos : 0;
 }
-bool Controller::addressed() const { return initialized_ && (device()->DCFG & USB_OTG_DCFG_DAD); }
-void Controller::globalOutNak(bool on) {
-    if (initialized_) device()->DCTL |= on ? USB_OTG_DCTL_SGONAK : USB_OTG_DCTL_CGONAK;
-}
-bool Controller::globalOutNakEffective() const { return initialized_ && (global()->GINTSTS & USB_OTG_GINTSTS_BOUTNAKEFF); }
-bool Controller::outCompletionPending(uint8_t ep) const {
-    return initialized_ && ep < Endpoints && (out(ep)->DOEPINT & USB_OTG_DOEPINT_XFRC);
-}
-bool Controller::inBusy(uint8_t ep) const {
-    return initialized_ && ep < Endpoints && (in(ep)->DIEPCTL & USB_OTG_DIEPCTL_EPENA);
-}
 
 void Controller::readPacket(uint32_t status) {
     const uint8_t n = status & USB_OTG_GRXSTSP_EPNUM;

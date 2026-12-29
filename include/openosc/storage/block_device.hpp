@@ -15,10 +15,6 @@ public:
     bool write(uint32_t lba, uint32_t count, const uint8_t* data, MediaOwner requester);
     bool sync(); // The cached block written, then the NOR idle.
     bool flush(); // The cached block written; no NOR access when nothing is cached.
-    // The idle pulse: a block dirty for PulseMs is written while `idle` (nobody using the device, the
-    // caller's call) and writes have paused for QuietMs. Syncs flush whatever the state. True: written.
-    bool service(uint32_t now, bool idle);
-    static constexpr uint32_t QuietMs = 500, PulseMs = 30000;
     uint32_t sectorSize() const { return sectorSize_; }
     uint32_t sectorCount() const { return visibleBytes_ / sectorSize_; }
     uint32_t eraseBlockSize() const { return nor_.geometry().eraseSize; }
@@ -49,7 +45,7 @@ private:
     volatile MediaOwner owner_ = MediaOwner::Local;
     // Local writes: one 4 KiB erase block kept in RAM, so its sectors cost one erase, not one each.
     alignas(4) uint8_t scratch_[4096];
-    uint32_t cached_ = 0, dirtyAt_ = 0, writtenAt_ = 0;
+    uint32_t cached_ = 0;
     bool cacheValid_ = false, dirty_ = false, failedFlush_ = false, protectedFormat_ = false, blocked_ = false;
 };
 void registerFatDevice(BlockDevice* device);

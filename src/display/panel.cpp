@@ -84,11 +84,4 @@ bool Display::configure(uint32_t frame) {
     layer.FBStartAdress = frame; layer.ImageWidth = Width; layer.ImageHeight = Height;
     return HAL_LTDC_ConfigLayer(&lcd, &layer, 0) == HAL_OK;
 }
-bool Display::restart(const void *frame) {
-    // A peripheral reset stops every read of the controller at once; then the same setup.
-    __HAL_RCC_LTDC_FORCE_RESET(); __HAL_RCC_LTDC_RELEASE_RESET();
-    if (!configure(uint32_t(reinterpret_cast<uintptr_t>(frame)))) return false;
-    LTDC_Layer2->CR = 0;
-    return (LTDC->GCR & LTDC_GCR_LTDCEN) != 0;
-}
 }

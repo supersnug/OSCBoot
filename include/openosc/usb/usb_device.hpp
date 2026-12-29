@@ -26,7 +26,6 @@ public:
     enum class Stop { Done, Confirm, Failed };
     Stop stop(bool confirmed = false);
     bool service(); // True while the bulk transport is idle.
-    bool active() const { return active_; }
     uint32_t state() const;
 private:
     BlockDevice& disk_;

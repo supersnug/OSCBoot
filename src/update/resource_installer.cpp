@@ -60,9 +60,8 @@ bool ResourceInstaller::copy(FIL& package, const PackageResource& resource) {
 // The application reads the pack through FileExtents: a file it could not map is not published.
 ResourceInstaller::Check ResourceInstaller::mapped(const char* path) {
     OpenFile file;
-    FileExtents extents;
     if (!file.open(path, FA_READ)) return Check::Error;
-    const FileExtents::Result result = extents.map(file.file());
+    const FileExtents::Result result = FileExtents::map(file.file());
     if (!file.close() || result == FileExtents::Result::Unreadable) return Check::Error;
     return result == FileExtents::Result::Mapped ? Check::Match : Check::Mismatch;
 }

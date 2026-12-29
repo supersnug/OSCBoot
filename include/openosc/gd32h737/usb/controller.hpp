@@ -50,13 +50,6 @@ public:
     bool receive(uint8_t ep, uint8_t *data, uint32_t size);
     void setAddress(uint8_t address);
     uint32_t frame() const;    // The last SOF's frame number (11 bits).
-    bool addressed() const;    // A non-zero device address is set.
-    // Global OUT NAK (USBTMC split transactions): request, effective, pending OUT completion and
-    // an IN endpoint still holding a transfer. Register accesses only.
-    void globalOutNak(bool on);
-    bool globalOutNakEffective() const;
-    bool outCompletionPending(uint8_t ep) const;
-    bool inBusy(uint8_t ep) const;
 
 private:
     struct InState {

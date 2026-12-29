@@ -21,7 +21,6 @@ public:
         due_ = held_ >= HoldMs;
         return due_;
     }
-    bool armed() const { return armed_; }
 
 private:
     uint32_t released_ = 0, held_ = 0;

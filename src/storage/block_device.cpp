@@ -99,13 +99,6 @@ bool BlockDevice::setOwner(MediaOwner owner) {
     owner_ = owner;
     return true;
 }
-bool BlockDevice::service(uint32_t now, bool idle) {
-    if (!idle || !dirty_ || owner_ != MediaOwner::Local) return false;
-    if (int32_t(now - dirtyAt_) < int32_t(PulseMs) || int32_t(now - writtenAt_) < int32_t(QuietMs)) return false;
-    if (flush()) return true;
-    dirtyAt_ = now; // A failing NOR: the next pulse in PulseMs, not every pass (the next sync reports it).
-    return false;
-}
 
 bool BlockDevice::valid(uint32_t lba, uint32_t count, MediaOwner requester) const {
     return !blocked_ && requester == owner_ && lba <= sectorCount() && count <= sectorCount() - lba;
@@ -161,9 +154,7 @@ bool BlockDevice::write(uint32_t lba, uint32_t count, const uint8_t* data, Media
             cached_ = physical; cacheValid_ = true;
         }
         std::memcpy(scratch_ + offset, data, chunk);
-        const uint32_t now = Board::milliseconds();
-        if (!dirty_) dirtyAt_ = now;
-        dirty_ = true; writtenAt_ = now;
+        dirty_ = true;
         // Host writes are write-through. On error the entire pending block remains in RAM for retry.
         if (requester == MediaOwner::Host && !flush()) return false;
         address += chunk;

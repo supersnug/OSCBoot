@@ -35,7 +35,6 @@ public:
     bool read(uint32_t sector, uint8_t* data) override;
     // Recovery is allowed only on initial entry, never while committing host or local edits.
     bool verify(bool recover, bool bounded = true);
-    bool readable() const { return readable_; }
     bool retryRoot(uint32_t fingerprint, bool& retry);
 private:
     bool check();

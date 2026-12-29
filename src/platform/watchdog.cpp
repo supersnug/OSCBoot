@@ -1,4 +1,5 @@
 #include "openosc/platform/watchdog.hpp"
+#include "openosc/platform/watchdog_policy.hpp"
 #include "openosc/platform/diagnostics.hpp"
 #include "openosc/platform/reset_record.hpp"
 #include "openosc/platform/system_reset.hpp"
@@ -98,21 +99,17 @@ void Watchdog::progress() {
 void Watchdog::expect(uint32_t ms) {
     if (threadContext()) policy_.expect(HAL_GetTick(), ms);
 }
-// Never fed again: recorded, then reset by the watchdog (fatal, stackOverflow).
-[[noreturn]] static void halted(ResetRecord::Cause cause, uint32_t detail) {
+// Never fed again: record the failure and let the watchdog reset.
+[[noreturn]] void Watchdog::fatal(uint32_t error) {
     policy_.halt();
     status_ |= Watchdog::Halted; boot_diagnostics.watchdog = status_;
-    record(cause, 0, detail);
+    record(ResetRecord::Cause::InitFailure, 0, error);
     while (true) __NOP();
 }
-[[noreturn]] void Watchdog::fatal(uint32_t error) { halted(ResetRecord::Cause::InitFailure, error); }
-[[noreturn]] void Watchdog::stackOverflow(uint32_t survivedWords) { halted(ResetRecord::Cause::StackOverflow, survivedWords); }
 void Watchdog::terminalFeed() {
     IWDG1->KR = KeyRefresh;
     refreshWindow();
 }
-uint32_t Watchdog::status() { return status_; }
-const WatchdogPolicy &Watchdog::policy() { return policy_; }
 
 void ResetDiagnostics::capture(bool consume) {
 #ifndef OPENOSC_GD32H737

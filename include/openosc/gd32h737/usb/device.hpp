@@ -14,7 +14,6 @@ struct Reply {
     static Reply stall() { return {}; }
     static Reply status() { return {Kind::Status, nullptr, nullptr, 0}; }
     static Reply send(const uint8_t *data, uint16_t size) { return {Kind::In, data, nullptr, size}; }
-    static Reply receive(uint8_t *data, uint16_t size) { return {Kind::Out, nullptr, data, size}; }
 };
 
 // One USB function (its descriptors and class behaviour) behind the standard device requests.
@@ -45,11 +44,9 @@ public:
     // The core initialized for `function`, D+ still released (attach() connects).
     bool start(Function &function, bool interrupt, uint32_t priority);
     void attach() { controller.connect(true); }
-    void detach() { controller.connect(false); }
     // The function deconfigured, the core reset and its clock off.
     void stop();
     State state() const { return state_; }
-    State previousState() const { return previous_; }
     bool configured() const { return state_ == Configured; }
     // Controller::service() for a polled device (Recovery).
     void service() { controller.service(); }

@@ -2,20 +2,25 @@
 #include "openosc/platform/board.hpp"
 #include "openosc/platform/power.hpp"
 #include "openosc/platform/control_latch.hpp"
-#include "openosc/platform/interrupts.hpp"
 #include "openosc/platform/soft_off.hpp"
 #include "openosc/platform/system_reset.hpp"
 #include "openosc/board/current.hpp"
+#ifdef OPENOSC_GD32H737
+#include "openosc/gd32h737/clocks.hpp"
+#endif
 namespace openosc {
-void PowerControl::brightness(unsigned percent) {
-    TIM15->CCR1 = (percent > 100 ? 100 : percent) * 10;
-}
 namespace {
-uint32_t backlightPrescaler() { return TimerClock::apb2() / 1000000 - 1; } // 1 MHz counter, ARR 999: 1 kHz.
+uint32_t apb2TimerHz() {
+#ifdef OPENOSC_GD32H737
+    return gd32h737::ClockTree::read().timerApb2;
+#else
+    const uint32_t clock = HAL_RCC_GetPCLK2Freq();
+    const unsigned encoding = (RCC->CDCFGR2 & RCC_CDCFGR2_CDPPRE2) >> RCC_CDCFGR2_CDPPRE2_Pos;
+    if (!(RCC->CFGR & RCC_CFGR_TIMPRE))
+        return encoding < 4 ? clock : clock * 2;
+    return encoding <= 5 ? HAL_RCC_GetHCLKFreq() : clock * 4;
+#endif
 }
-void PowerControl::retime() {
-    TIM15->PSC = backlightPrescaler(); // Preloaded: the duty (CCR1) is kept, the period follows at the update.
-    TIM15->EGR = TIM_EGR_UG;
 }
 void PowerControl::backlight(bool enabled) {
     __HAL_RCC_TIM15_CLK_ENABLE();
@@ -23,7 +28,7 @@ void PowerControl::backlight(bool enabled) {
     gpio.Pin = GPIO_PIN_1; gpio.Mode = GPIO_MODE_AF_PP;
     gpio.Alternate = GPIO_AF4_TIM15; gpio.Speed = GPIO_SPEED_FREQ_LOW;
     HAL_GPIO_Init(GPIOA, &gpio);
-    TIM15->PSC = backlightPrescaler(); TIM15->ARR = 999;
+    TIM15->PSC = apb2TimerHz() / 1000000 - 1; TIM15->ARR = 999; // 1 MHz counter, 1 kHz PWM.
     TIM15->CCMR1 = (6U << 4) | TIM_CCMR1_OC1PE;
     // PA1 AF4 is CH1N; enabling CH1 does not drive the backlight pin.
     TIM15->CCER = TIM_CCER_CC1NE; TIM15->BDTR = TIM_BDTR_MOE;

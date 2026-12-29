@@ -3,19 +3,19 @@
 #include <cstring>
 
 namespace openosc::fat {
-bool Formatter::fail(const char *error,FRESULT result) {
-    error_=error; result_=result; state_=State::Failed;
+bool Formatter::fail(const char *error) {
+    error_=error; state_=State::Failed;
     return false;
 }
 bool Formatter::begin() {
     if (busy()) return false;
-    error_=nullptr; result_=FR_OK;
-    if (disk_.owner()!=MediaOwner::Local) return fail("USB STILL OWNS THE DISK",FR_NOT_READY);
-    if (!fs_.unmount() || !disk_.prepareFormat()) return fail("CANNOT PREPARE FAT VOLUME",FR_DISK_ERR);
+    error_=nullptr;
+    if (disk_.owner()!=MediaOwner::Local) return fail("USB STILL OWNS THE DISK");
+    if (!fs_.unmount() || !disk_.prepareFormat()) return fail("CANNOT PREPARE FAT VOLUME");
     sectors_=disk_.sectorCount(); sectorBytes_=disk_.sectorSize();
     if (sectorBytes_<512 || sectorBytes_>4096 || (sectorBytes_&(sectorBytes_-1)) ||
         uint64_t(sectors_)*sectorBytes_<4*1024*1024ULL || uint64_t(sectors_)*sectorBytes_>0xffffffffULL)
-        return fail("UNSUPPORTED DISK GEOMETRY",FR_INVALID_PARAMETER);
+        return fail("UNSUPPORTED DISK GEOMETRY");
     registerFatDevice(&disk_);
     state_=State::Filesystem;
     return true;
@@ -23,7 +23,7 @@ bool Formatter::begin() {
 void Formatter::service() {
     if (!busy()) return;
     if (disk_.owner()!=MediaOwner::Local || disk_.sectorSize()!=sectorBytes_ || disk_.sectorCount()!=sectors_) {
-        fail("DISK OWNERSHIP OR GEOMETRY CHANGED",FR_NOT_READY); return;
+        fail("DISK OWNERSHIP OR GEOMETRY CHANGED"); return;
     }
     if (state_==State::Filesystem) {
         // Whole local medium as one superfloppy (no partition table: a previous one is replaced).
@@ -40,21 +40,21 @@ void Formatter::service() {
             result=f_mkfs("",&parameters,workspace,sizeof workspace);
             if (result!=FR_MKFS_ABORTED) break;
         }
-        if (result!=FR_OK) { fail("CANNOT CREATE FAT VOLUME",result); return; }
+        if (result!=FR_OK) { fail("CANNOT CREATE FAT VOLUME"); return; }
         state_=State::Directories;
     } else if (state_==State::Directories) {
-        if (!fs_.mountPrepared()) { fail("CANNOT CREATE STANDARD DIRECTORIES",fs_.result()); return; }
+        if (!fs_.mountPrepared()) { fail("CANNOT CREATE STANDARD DIRECTORIES"); return; }
         const auto result=f_setlabel(VolumeLabel);
-        if (result!=FR_OK) { fail("CANNOT SET VOLUME LABEL",result); return; }
-        if (!fs_.unmount()) { fail("CANNOT SYNC NEW VOLUME",FR_DISK_ERR); return; }
+        if (result!=FR_OK) { fail("CANNOT SET VOLUME LABEL"); return; }
+        if (!fs_.unmount()) { fail("CANNOT SYNC NEW VOLUME"); return; }
         state_=State::Verify;
     } else {
         if (!bootLabel()) return;
-        if (!fs_.mount()) { fail("CANNOT REMOUNT NEW VOLUME",fs_.result()); return; }
+        if (!fs_.mount()) { fail("CANNOT REMOUNT NEW VOLUME"); return; }
         char label[12]{};
         const auto result=f_getlabel("",label,nullptr);
-        if (result!=FR_OK || std::strcmp(label,VolumeLabel)) { fail("VOLUME LABEL VERIFY FAILED",result==FR_OK ? FR_INT_ERR : result); return; }
-        if (!fs_.refreshFree() || !fs_.freeBytes() || !disk_.completeFormat()) { fail("VOLUME VERIFY OR SYNC FAILED",FR_DISK_ERR); return; }
+        if (result!=FR_OK || std::strcmp(label,VolumeLabel)) { fail("VOLUME LABEL VERIFY FAILED"); return; }
+        if (!fs_.refreshFree() || !fs_.freeBytes() || !disk_.completeFormat()) { fail("VOLUME VERIFY OR SYNC FAILED"); return; }
         state_=State::Complete;
     }
 }

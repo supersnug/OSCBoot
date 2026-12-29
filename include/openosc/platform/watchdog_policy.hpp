@@ -43,7 +43,6 @@ public:
     bool feeds(uint32_t now) const { return !halted_ && uint32_t(now - progress_) < StallMs; }
     uint32_t sinceProgress(uint32_t now) const { return now - progress_; }
     void halt() { halted_ = true; }
-    bool halted() const { return halted_; }
 
 private:
     uint32_t anchor_ = 0, progress_ = 0, limit_ = OperationMs;
