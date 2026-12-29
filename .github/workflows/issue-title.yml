@@ -17,21 +17,12 @@ jobs:
       - uses: actions/github-script@v7
         with:
           script: |
-            const areas = ["Scope", "DMM", "Generator", "Bode", "Decoder", "Screenshots", "Battery", "Power",
-                           "Menus", "UI", "USB", "Recovery", "Storage", "Hardware", "Performance"];
-            const aliases = {
-              "oscilloscope": "Scope", "osc": "Scope", "cursors": "Scope", "trigger": "Scope",
-              "multimeter": "DMM", "meter": "DMM",
-              "signal generator": "Generator", "gen": "Generator",
-              "bode plot": "Bode", "fra": "Bode",
-              "screenshot": "Screenshots", "files": "Storage", "file": "Storage",
-              "menu": "Menus", "settings": "Menus", "scpi": "USB", "usbtmc": "USB",
-            };
+            const areas = ["Boot", "SWD installation", "Bootloader self-update", "Build and packaging", "Documentation", "Other"];
             const issue = context.payload.issue;
             const field = /^### Area\s*\n+([^\n]+)/m.exec(issue.body || "");
             const area = field && areas.find(a => a === field[1].trim());
             if (!area) return;
-            const known = [...areas, ...Object.keys(aliases)]
+            const known = areas
               .map(a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
             let text = issue.title.trim();
             for (let previous = ""; previous !== text;) {

@@ -1,73 +1,35 @@
-name: Feature request
-description: Suggest a new feature or an improvement.
+name: OSCBoot feature request
+description: Suggest one improvement to OSCBoot.
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        > [!IMPORTANT]
-        > **One feature or improvement per request.** Open a separate issue for each idea, so that each
-        > one can be discussed, planned and closed on its own. A list of unrelated improvements in one
-        > issue is hard to track. Group ideas only when they belong to the same feature.
-
-        > [!TIP]
-        > **Title:** describe what you would like in a few words. Pick the **Area** below: it is added to the
-        > title automatically as `Area: …`, and a trailing period is removed.
-        > Examples:
-        > - `DMM: Right-align the reading and center OL`
-        > - `Scope: Video (PAL/NTSC/SECAM) trigger`
-        > - `Decoder: Add RS-485 decoding (DMX)`
-  - type: checkboxes
-    id: single
-    attributes:
-      label: One request
-      options:
-        - label: This request describes one feature or improvement, or changes that belong to the same feature.
-          required: true
+        OSCBoot handles boot, SWD installation and bootloader self-updates (`.obl`). Please suggest changes to other Recovery features in [OpenOSC upstream](https://github.com/bve/OpenOSC/issues/new/choose).
   - type: dropdown
     id: area
     attributes:
       label: Area
-      description: The part of OpenOSC the request is for. It becomes the title prefix.
       options:
-        - Scope
-        - DMM
-        - Generator
-        - Bode
-        - Decoder
-        - Screenshots
-        - Battery
-        - Power
-        - Menus
-        - UI
-        - USB
-        - Recovery
-        - Storage
-        - Hardware
-        - Performance
+        - Boot
+        - SWD installation
+        - Bootloader self-update
+        - Build and packaging
+        - Documentation
+        - Other
     validations:
       required: true
   - type: textarea
-    id: problem
+    id: use_case
     attributes:
-      label: What do you want to do?
-      description: Describe the task or measurement you want to solve.
+      label: What are you trying to do?
+      description: Describe the task and what is missing. Mention a scope model or MCU if specific to your request.
     validations:
       required: true
   - type: textarea
-    id: solution
+    id: outcome
     attributes:
-      label: Proposed solution
-      description: How it could work on the device.
-  - type: textarea
-    id: alternatives
-    attributes:
-      label: Alternatives
-      description: How you do it today, or other instruments that do it well.
-  - type: checkboxes
-    id: model
-    attributes:
-      label: Devices
-      options:
-        - label: ZT703S
-        - label: ZT706S
+      label: What would a successful result look like?
+      description: A concrete example or current workaround is helpful.
+    validations:
+      required: true

@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and help
-    url: https://github.com/bve/OpenOSC/discussions
-    about: Ask questions about installation and usage here.
-  - name: Security problem
-    url: https://github.com/bve/OpenOSC/security/advisories/new
-    about: Report security problems privately.
+  - name: OpenOSC Recovery issue (upstream)
+    url: https://github.com/bve/OpenOSC/issues/new/choose
+    about: Report Recovery issues there, except OSCBoot self-updates (.obl), which belong here.
+  - name: OSCBoot installation and troubleshooting guides
+    url: https://github.com/Sarulean/OSCBoot/wiki
+    about: Find instructions for your scope model and MCU.
+  - name: Report a security problem privately
+    url: https://github.com/Sarulean/OSCBoot/security/policy
+    about: Choose the private security channel for OSCBoot or upstream OpenOSC.

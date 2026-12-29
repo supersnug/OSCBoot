@@ -1,26 +1,14 @@
-## Related issue
+## What changed and why?
 
-<!-- Replace this comment with a line that names an existing bve/OpenOSC issue.
-Use Fixes #123 to close the issue on merge or Refs #123 to keep it open.
-If there is no matching issue, please open one first. -->
+<!-- Link the related OSCBoot issue if there is one. Changes to inherited Recovery
+features other than OSCBoot self-update (.obl) belong in bve/OpenOSC. -->
 
-## What this changes
+## How was it checked?
 
-<!-- Describe the change and why it is needed. -->
+<!-- List affected scope models and MCUs. Separate builds and simulated tests
+from physical device results. Say if this is docs-only or hardware was not tested.
+For flash changes, describe how you checked model/MCU rejection and protected ranges. -->
 
-## Testing
+## Contribution terms
 
-- [ ] `pio run` builds all four environments without new warnings
-- [ ] Tested on ZT703S
-- [ ] Tested on ZT706S
-- [ ] Not tested on hardware (explain why)
-
-<!-- Describe what you checked on the device. -->
-
-## Checklist
-
-- [ ] I am confident that this feature cannot be implemented using the [OpenOSC plugin system](https://github.com/bve/OpenOSC/wiki/Writing-a-Plugin#can-i-build-this-as-a-plugin).
-- [ ] The change does not write to the factory block (`0x08000000`–`0x0801FFFF`)
-- [ ] `vendor/` is unchanged, or a third-party component is updated as a whole
-- [ ] README updated if the behaviour or the installation changed
-- [ ] I have read and agree to the [contribution licensing terms](https://github.com/bve/OpenOSC/blob/main/CONTRIBUTING.md#contribution-licensing) and license the original material in my contribution under the MIT License.
+- [ ] I have read the [contribution licensing terms](https://github.com/Sarulean/OSCBoot/blob/main/CONTRIBUTING.md#contribution-licensing) and license the original material in my contribution under the MIT License.

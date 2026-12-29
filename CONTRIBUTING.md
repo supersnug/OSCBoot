@@ -1,121 +1,44 @@
-# Contributing to OpenOSC
+# Contributing to OSCBoot
 
-Thank you for your interest in OpenOSC. Bug reports, hardware test results, documentation fixes and
-code are all welcome.
+Bug reports, hardware results, documentation corrections and patches are welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-This project follows the [Code of Conduct](CODE_OF_CONDUCT.md). By taking part, you agree to it.
+## Where to report
 
-## Where to go
-
-| You want to | Use |
+| What happened? | Where to go |
 | --- | --- |
-| Ask a question or get help with installation | [Discussions](https://github.com/bve/OpenOSC/discussions) |
-| Report a bug | [New issue → Bug report](https://github.com/bve/OpenOSC/issues/new/choose) |
-| Suggest a feature | [New issue → Feature request](https://github.com/bve/OpenOSC/issues/new/choose) |
-| Report a security problem | Privately, as described in the [Security policy](SECURITY.md) |
+| OSCBoot would not start after SWD installation, did not enter the menu with F1/F2, or did not hand off to the Application | [OSCBoot issues](https://github.com/Sarulean/OSCBoot/issues/new/choose) |
+| OSCBoot failed to **update itself** using a `.obl` file, including a failure after confirming **REPLACE BOOTLOADER?** | [OSCBoot issues](https://github.com/Sarulean/OSCBoot/issues/new/choose) |
+| Another Recovery feature failed: installing an OpenOSC **Application** (`.OSC` or board-tagged `.BIN`), mounting the USB disk, checking the filesystem, or handling calibration | [OpenOSC issues (upstream)](https://github.com/bve/OpenOSC/issues/new/choose) |
+| The problem occurs in the running OpenOSC Application | [OpenOSC issues (upstream)](https://github.com/bve/OpenOSC/issues/new/choose) |
+| You found a security problem | Use the appropriate **private** channel in the [security policy](SECURITY.md). |
 
-Before opening an issue, search the existing issues and discussions.
+The file being installed matters more than the menu name: **UPDATE FIRMWARE** handles both Application updates and OSCBoot self-updates. Use the same distinction for feature requests. Search the relevant tracker first; if a related issue already exists, add your findings there.
 
-## Reporting bugs
+## What makes a useful report?
 
-A good bug report lets someone else see the same problem. Please include:
+Describe one problem, what you expected, what you saw, and the last step that worked. Include:
 
-- the device model (ZT703S or ZT706S);
-- the firmware version from **Settings → About**, or the release you installed;
-- the performance profile (200/100, 280/140 or 360/90);
-- what you did, what you expected and what happened instead;
-- a screenshot if the problem is visible on screen (PNG screenshots are saved on the device in
-  `/openosc/SCREENSHOTS/`);
-- for USB problems: the operating system, the PC software and whether a USB hub is used.
+- Scope model (ZT-706S or experimental ZT-703S), fitted MCU (STM32H7B0 or GD32H737VMT6), and the **OSCBoot** version from the menu or release. The “Based on OpenOSC Recovery” line is the upstream version.
+- Exact image filename, how you installed it, and any error text. For SWD, include the programmer and software; for a self-update, give the old and intended versions.
+- Whether the result was observed on hardware or in a host simulation. A photo or log excerpt is useful. **Do not attach a factory dump or calibration backup.** You do not need to repeat a failed flash operation to submit a report.
 
-Do not attach your factory block backup (`FACTORY_BOOT_08000000.bin`). It contains your unit's own
-calibration and is not needed for bug reports.
+## Building and checking a patch
 
-## Testing on ZT706S
-
-The ZT706S build runs on users' devices, but the maintainer does not own one and many features are
-untested on that model. If you own a ZT706S, test reports are especially valuable. You can back up
-the factory block first (optional, see the [README](README.md#optional-back-up-the-factory-block))
-and open an issue with your results, even if everything works.
-
-## Building
-
-Install [PlatformIO](https://platformio.org/), then run:
+Run [PlatformIO](https://platformio.org/) from the repository root:
 
 ```sh
-pio run
+pio run                                                  # Both ZT-706S MCU targets
+pio run -e zt703s_bootloader -e zt703s_gd32h737_bootloader  # Experimental ZT-703S targets
 ```
 
-This builds Recovery and the firmware for both devices. See [Building](README.md#building) for the
-output files. To build one device only, run `pio run -e recovery -e firmware` (ZT703S). The firmware
-is in English. To add other languages, see
-[Images and languages](docs/TRANSLATING.md#images-and-languages).
-
-The board definitions live in `config/boards/*.json`. After changing one, regenerate the derived
-files:
-
-```sh
-python3 scripts/generate_board_config.py
-```
-
-The build stops with an error if the generated files are out of date.
-
-## Running tests
-
-Host unit tests for hardware-independent code (protocol decoders, DMM packets and ranges) live in
-`test/`, one folder per suite. They use [Unity](https://github.com/ThrowTheSwitch/Unity) and run
-on your computer, without a device:
-
-```sh
-pio test -e native
-```
-
-A host C++ compiler (GCC or Clang) is needed. `pio run` does not build the tests. To add a suite,
-create `test/test_<name>/`, and add the sources it needs to `build_src_filter` in `[env:native]`
-in `platformio.ini`.
+For packaging or flash changes, check the [ZT-706S flash map](docs/ZT706S_BOOTLOADER.md#flash-ownership-exclusive-end-addresses) and [ZT-703S verification limits](docs/ZT703S_BOOTLOADER.md). Preserve each MCU’s factory-data ranges and reject mismatched packages before erase. The Linux test in `tools/loader_update_test.cpp` exercises the actual installer against simulated flash; it accepts the matching `.obl` followed by other targets’ packages to check rejection.
 
 ## Pull requests
 
-1. Find or [open an issue](https://github.com/bve/OpenOSC/issues/new/choose) for the change, even
-   for a small fix. Reference it in the pull request description as described below.
-2. Keep each pull request focused on one change.
-3. Make sure `pio run` builds all four environments without new warnings.
-4. Test on hardware when the change affects the device behaviour, and say which model you used.
-   If you could not test, say so.
-5. Follow the style of the surrounding code: C++17, no exceptions, no RTTI and no heap
-   allocation outside LVGL.
-6. Do not modify the code in `vendor/`, except to update a third-party component as a whole.
-7. Do not add code that writes to the factory block (`0x08000000`–`0x0801FFFF`).
+Keep each PR focused. Link the related OSCBoot issue if there is one, explain the observable change, and list the targets and checks you ran. Distinguish hardware from simulation and mention what was not tested. Documentation-only changes do not need a firmware build. Update the installation or update guide if users need to do something differently.
 
-### Required issue reference
+## Contribution licensing
 
-Every new pull request targeting `main` needs a reference to an existing issue in
-`bve/OpenOSC`. Under **Related issue**, replace the template comment with one of these lines,
-using the actual issue number.
+OSCBoot as a whole is distributed under the [GNU GPL v3](LICENSE). By submitting a new contribution, you agree to license **the original material you contribute** under the [MIT License](https://opensource.org/license/mit). For example, someone can reuse your original code under MIT; that does not give them an MIT license to the rest of OSCBoot.
 
-- `Fixes #123` closes the issue when the pull request is merged.
-- `Refs #123` keeps the issue open, for example when the change addresses only part of it.
-
-The required **Linked issue (verified)** check runs again when you edit the description.
-Another pull request, an issue in a different repository or an example left in a comment
-or code block does not count. Reviewers check that the change addresses the referenced issue.
-Pull requests opened before this rule took effect (up to and including #585) are exempt.
-
-## Contribution Licensing
-
-OpenOSC is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0).
-
-By submitting a new contribution to this project, you agree to license the original material
-in your contribution under the [MIT License](https://opensource.org/license/mit).
-This permits its use in both open-source and proprietary software, subject to the terms of the
-MIT License.
-
-Check the MIT contribution agreement in the pull request description. GitHub requires this check
-before merging into `main`. Editing the description runs the check again.
-
-You retain copyright ownership of your contribution and confirm that you have the necessary
-rights to grant this license. Third-party material must be identified and must not be
-relicensed without the necessary permissions.
-
-The public OpenOSC project will continue to be distributed under GPL-3.0. These terms apply to
-new contributions and do not retroactively change the licensing of previously submitted contributions.
+You retain copyright in your work and must have the rights to contribute it. Identify third-party material and preserve its license and notices. These terms do not change earlier grants.

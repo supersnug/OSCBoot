@@ -1,20 +1,8 @@
-# Security policy
+# Reporting a security issue
 
-## Supported versions
+Please report vulnerabilities privately rather than opening a public issue.
 
-Only the [latest release](https://github.com/bve/OpenOSC/releases/latest) receives fixes.
+- **OSCBoot boot, SWD images, or bootloader self-update (`.obl`):** [Report privately to OSCBoot](https://github.com/Sarulean/OSCBoot/security/advisories/new).
+- **Other OpenOSC Recovery features or the OpenOSC Application:** follow [OpenOSC's security policy](https://github.com/bve/OpenOSC/security/policy). This includes Application updates (`.OSC` and board-tagged `.BIN`) and Recovery's USB disk.
 
-## Reporting a vulnerability
-
-Please do not report security problems in public issues.
-
-Report them privately through
-[GitHub Security Advisories](https://github.com/bve/OpenOSC/security/advisories/new). Include the
-device model, the firmware version and the steps to reproduce the problem.
-
-You should receive a reply within two weeks. OpenOSC is maintained in spare time, so a fix may take
-longer. You will be told when the issue is fixed and credited in the release notes unless you prefer
-otherwise.
-
-Relevant areas include the USB interfaces (USBTMC, CDC and SCPI command handling, the USB drive in
-Recovery) and firmware image validation in Recovery.
+Include the affected scope model, MCU, version or commit, and the behavior and impact you observed. Do not attach factory backups or unit-specific calibration data. If you are unsure which project is affected, use the OSCBoot private channel and mention the uncertainty.
