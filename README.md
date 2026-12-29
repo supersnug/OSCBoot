@@ -3,10 +3,12 @@
 OSCBoot is a custom bootloader replacement for the ZT-706S osilloscope multimeter, installed with SWD. It can:
 * Boot OpenOSC
 * Self-update without needing another SWD flash
-* Open a recovery UI, based on OpenOSC Recovery
-* Do all functions that OpenOSC Recovery can do
+* Open a recovery UI with several options
+* Do everything that OpenOSC Recovery can do
 
 [Download OSCBoot](https://github.com/Sarulean/OSCBoot/releases/tag/v0.1.0) · [OSCBoot Wiki](https://github.com/Sarulean/OSCBoot/wiki) · [Browse the guides in this repository](docs/wiki/Home.md)
+
+OSCBoot is distributed under the GNU GPL v3 and is based on OpenOSC Recovery.
 
 # OpenOSC
 
