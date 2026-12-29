@@ -55,11 +55,7 @@ void Device::deconfigure() {
 }
 
 void Device::busReset() {
-#ifdef OPENOSC_APPLICATION
-    ++usbResets;
-#else
     activity();
-#endif
     deconfigure();
     phase_ = Phase::Idle;
     state_ = Default;
@@ -71,18 +67,12 @@ void Device::suspend() {
 }
 
 void Device::resume() {
-#ifndef OPENOSC_APPLICATION
     activity();
-#endif
     if (state_ == Suspended) state_ = previous_;
 }
 
 void Device::setup(const SetupPacket &packet) {
-#ifdef OPENOSC_APPLICATION
-    ++boot_diagnostics.usbReads; // Control requests, useful even before class configuration.
-#else
     activity();
-#endif
     request_ = packet;
     phase_ = Phase::Idle;
     inLeft_ = 0;

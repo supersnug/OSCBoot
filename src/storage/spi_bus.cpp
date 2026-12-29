@@ -1,9 +1,5 @@
 #include "openosc/storage/spi_bus.hpp"
 #include "openosc/platform/board.hpp"
-#ifdef OPENOSC_APPLICATION
-#include "openosc/storage/storage_admission.hpp"
-#include "openosc/storage/read_deadline.hpp"
-#endif
 
 namespace openosc {
 bool SpiBus::initialize() {
@@ -13,11 +9,7 @@ bool SpiBus::initialize() {
 #ifndef OPENOSC_GD32H737
     RCC_PeriphCLKInitTypeDef clock{};
     clock.PeriphClockSelection = RCC_PERIPHCLK_SPI4;
-#ifdef OPENOSC_APPLICATION
-    clock.Spi45ClockSelection=RCC_SPI45CLKSOURCE_HSI; // Fixed64 MHz across core200/280 profiles.
-#else
     clock.Spi45ClockSelection = RCC_SPI45CLKSOURCE_PCLK2;
-#endif
     if (HAL_RCCEx_PeriphCLKConfig(&clock) != HAL_OK) return false;
 #endif
     GPIO_InitTypeDef gpio{};
@@ -37,11 +29,7 @@ bool SpiBus::initialize() {
     handle_.Init.CLKPolarity = SPI_POLARITY_HIGH;
     handle_.Init.CLKPhase = SPI_PHASE_2EDGE;
     handle_.Init.NSS = SPI_NSS_SOFT;
-#ifdef OPENOSC_APPLICATION
-    handle_.Init.BaudRatePrescaler=SPI_BAUDRATEPRESCALER_8;
-#else
     handle_.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
-#endif
     handle_.Init.FirstBit = SPI_FIRSTBIT_MSB;
     handle_.Init.NSSPMode = SPI_NSS_PULSE_DISABLE;
     handle_.Init.NSSPolarity = SPI_NSS_POLARITY_LOW;
@@ -58,25 +46,15 @@ bool SpiBus::initialize() {
     constexpr uint32_t byteEnable = 1U << 23;
     SPI4->CFG1 |= byteEnable;
 #endif
-#if defined(OPENOSC_APPLICATION) && !defined(OPENOSC_GD32H737)
-    dma_.initialize();
-#endif
     return true;
 }
 
 bool SpiBus::transfer(const uint8_t* write, uint8_t* read, uint16_t size) {
-#if defined(OPENOSC_APPLICATION) && !defined(OPENOSC_GD32H737)
-    return dma_.transfer(write, read, size);
-#elif defined(OPENOSC_GD32H737)
+#if   defined(OPENOSC_GD32H737)
     // Keep both directions enabled across command and payload. The STM32 HAL
     // switches direction and packs multiple frames into one register access.
     const uint32_t start = Board::milliseconds();
-#ifdef OPENOSC_APPLICATION
-    const uint32_t timeout = storage::ReadDeadline::cap(start, 100);
-    if (!timeout) return false;
-#else
     constexpr uint32_t timeout = 100;
-#endif
     auto ready = [start, timeout](uint32_t flags) {
         for (;;) {
             const uint32_t status = SPI4->SR;
@@ -92,9 +70,6 @@ bool SpiBus::transfer(const uint8_t* write, uint8_t* read, uint16_t size) {
     SPI4->CR1 |= SPI_CR1_CSTART;
     bool ok = true;
     for (uint16_t i = 0; i < size; ++i) {
-#ifdef OPENOSC_APPLICATION
-        if (!(i & 127U) && uint32_t(Board::milliseconds() - start) >= timeout) { ok = false; break; }
-#endif
         if (!ready(SPI_SR_TXP)) { ok = false; break; }
         *reinterpret_cast<volatile uint8_t*>(&SPI4->TXDR) = write ? write[i] : 0xff;
         if (!ready(SPI_SR_RXP)) { ok = false; break; }
@@ -113,15 +88,6 @@ bool SpiBus::transfer(const uint8_t* write, uint8_t* read, uint16_t size) {
 bool SpiBus::transaction(const uint8_t* command, uint16_t commandSize,
                          const uint8_t* write, uint8_t* read, size_t size) {
     if (!command || !commandSize || (size && !write && !read) || (write && read)) return false;
-#if defined(OPENOSC_APPLICATION) && defined(OPENOSC_GD32H737)
-    // Give the whole SPI3 polling transaction priority over fast capture
-    // before asserting chip select, including reads from NOR.
-    if (!StorageAdmission::begin()) return false;
-#elif defined(OPENOSC_APPLICATION)
-    // Nested in a transfer in progress (StorageAdmission): refused before chip select changes. A
-    // failed stop of an ended transfer is no transaction in progress; SpiDma retries it first.
-    if (StorageAdmission::active() && !StorageAdmission::stuck()) return false;
-#endif
     GPIOE->BSRR = uint32_t(GPIO_PIN_4) << 16;
     bool success = transfer(command, nullptr, commandSize);
     while (success && size) {
@@ -133,9 +99,6 @@ bool SpiBus::transaction(const uint8_t* command, uint16_t commandSize,
         Board::service();
     }
     GPIOE->BSRR = GPIO_PIN_4;
-#if defined(OPENOSC_APPLICATION) && defined(OPENOSC_GD32H737)
-    StorageAdmission::end(true, nullptr);
-#endif
     return success;
 }
 }

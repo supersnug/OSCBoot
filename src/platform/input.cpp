@@ -23,14 +23,6 @@ void Keypad::initialize() {
     HAL_GPIO_Init(GPIOC, &gpio);
     gpio.Pin = GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_6 | GPIO_PIN_7 | GPIO_PIN_14;
     HAL_GPIO_Init(GPIOB, &gpio);
-#ifdef OPENOSC_APPLICATION
-    gpio.Pin = GPIO_PIN_2;
-    HAL_GPIO_Init(GPIOB, &gpio);
-    gpio.Pin = GPIO_PIN_0 | GPIO_PIN_2;
-    HAL_GPIO_Init(GPIOA, &gpio);
-    gpio.Pin = PowerMask; gpio.Pull = PowerPull;
-    HAL_GPIO_Init(PowerOnPortA ? GPIOA : GPIOC, &gpio);
-#endif
 }
 uint32_t Keypad::read() {
     const uint32_t c = GPIOC->IDR, b = GPIOB->IDR;
@@ -41,13 +33,6 @@ uint32_t Keypad::read() {
         | (!(b & GPIO_PIN_6) ? uint32_t(Down) : 0U)
         | (!(c & GPIO_PIN_1) ? uint32_t(Left) : 0U)
         | (!(b & GPIO_PIN_14) ? uint32_t(Right) : 0U);
-#ifdef OPENOSC_APPLICATION
-    const uint32_t a = GPIOA->IDR;
-    value |= (!(a & GPIO_PIN_0) ? uint32_t(Mode) : 0U)
-        | (!(a & GPIO_PIN_2) ? uint32_t(HoldSave) : 0U)
-        | (!(b & GPIO_PIN_2) ? uint32_t(AutoRange) : 0U)
-        | (((PowerOnPortA ? a : c) & PowerMask) ? uint32_t(Relative) : 0U);
-#endif
     boot_diagnostics.keys = value;
     return value;
 }

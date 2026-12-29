@@ -23,9 +23,6 @@ void Display::text(unsigned x, unsigned y, const char* message, uint16_t color, 
     if (!scale || scale > Height || y >= Height) return;
     for (; *message && x < Width; ++message, x += 6 * scale) {
         char ch = *message;
-#ifndef OPENOSC_RESET_LOADER
-        if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
-#endif
         unsigned glyph = 0;
         while (font::Alphabet[glyph] && font::Alphabet[glyph] != ch) ++glyph;
         if (!font::Alphabet[glyph]) continue;

@@ -8,11 +8,7 @@ namespace openosc::layout {
 constexpr uint32_t LoaderBase = 0x08000000;
 constexpr uint32_t FactoryBase = 0x08020000;
 constexpr uint32_t SectorBytes = 4096;
-#ifdef OPENOSC_RESET_LOADER
 constexpr uint32_t FlashEnd = 0x083A0000; // Upper 128 KiB of main flash holds loader constants.
-#else
-constexpr uint32_t FlashEnd = 0x083C0000;
-#endif
 constexpr uint32_t BoardId = OPENOSC_BOARD == 703 ? 0x47373033 : 0x47373036; // G703 / G706
 #else
 constexpr uint32_t FactoryBase = 0x08000000;

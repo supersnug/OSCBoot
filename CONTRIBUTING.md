@@ -29,6 +29,7 @@ Run [PlatformIO](https://platformio.org/) from the repository root:
 ```sh
 pio run                                                  # Both ZT-706S MCU targets
 pio run -e zt703s_bootloader -e zt703s_gd32h737_bootloader  # Experimental ZT-703S targets
+pio test -e native -e native_zt706s                       # Host tests for USB and update packages
 ```
 
 For packaging or flash changes, check the [ZT-706S flash map](docs/ZT706S_BOOTLOADER.md#flash-ownership-exclusive-end-addresses) and [ZT-703S verification limits](docs/ZT703S_BOOTLOADER.md). Preserve each MCU’s factory-data ranges and reject mismatched packages before erase. The Linux test in `tools/loader_update_test.cpp` exercises the actual installer against simulated flash; it accepts the matching `.obl` followed by other targets’ packages to check rejection.

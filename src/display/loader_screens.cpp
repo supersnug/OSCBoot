@@ -1,4 +1,3 @@
-#ifdef OPENOSC_RESET_LOADER
 #include "openosc/display/display.hpp"
 #include <cstring>
 
@@ -35,4 +34,3 @@ void Display::swdRecoveryNeeded() {
     present();
 }
 }
-#endif

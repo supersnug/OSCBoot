@@ -1,7 +1,6 @@
 #include "openosc/platform/board.hpp"
 #include "openosc/platform/clocks.hpp"
 #include "openosc/platform/power.hpp"
-#include "openosc/display/boot_splash.hpp"
 #include "openosc/display/display.hpp"
 
 namespace openosc {
@@ -22,9 +21,7 @@ bool Display::initialize(bool bootLogo) {
     PowerControl::backlight(false);
     __HAL_RCC_LTDC_CLK_ENABLE();
     __HAL_RCC_LTDC_FORCE_RESET(); __HAL_RCC_LTDC_RELEASE_RESET();
-#ifndef OPENOSC_APPLICATION
     if (!ClockControl::configureDisplayClock()) return false;
-#endif
     pins(GPIOA, GPIO_PIN_3 | GPIO_PIN_5 | GPIO_PIN_9, GPIO_AF14_LTDC);
     pins(GPIOA, GPIO_PIN_8, GPIO_AF13_LTDC);
     pins(GPIOB, GPIO_PIN_0 | GPIO_PIN_1, GPIO_AF9_LTDC);
@@ -42,11 +39,7 @@ bool Display::initialize(bool bootLogo) {
     if (!configure(FrameAddress)) return false;
     LTDC_Layer2->CR = 0;
     if (bootLogo) {
-#ifdef OPENOSC_RESET_LOADER
         this->bootLogo();
-#else
-        boot_splash::draw(reinterpret_cast<uint16_t*>(FrameAddress));
-#endif
     } else clear();
     present(); PowerControl::backlight(true);
     return true;

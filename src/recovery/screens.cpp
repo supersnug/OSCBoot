@@ -15,13 +15,9 @@ void RecoveryScreens::frame(const char* title, const char* footer) {
     screen_.text(8, 226, footer, Display::Cyan);
 }
 void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, const char* status, bool updateFolderError) {
-#ifdef OPENOSC_RESET_LOADER
     frame("", "UP/DOWN  MENU=OK  F4=BACK");
     screen_.text(8, 3, "OSCBoot " OSCBOOT_VERSION " (pre-release)", Display::Cyan);
     screen_.text(8, 14, "Based on OpenOSC Recovery v" OPENOSC_VERSION);
-#else
-    frame("OPENOSC RECOVERY", "UP/DOWN  MENU=OK  F4=BACK");
-#endif
     // The order the recovery guides give; FORMAT EXTERNAL DISK, which loses every file, set apart in red.
     constexpr unsigned Format = unsigned(RecoveryAction::Format);
     for (unsigned i = 0; i < RecoveryItemCount; ++i) {
@@ -36,11 +32,7 @@ void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, co
     if (updateFolderError) screen_.text(8, 204, "UPDATE FOLDER ERROR. RUN CHECK / REPAIR FAT.", Display::Red);
     else {
         char images[48];
-#ifdef OPENOSC_RESET_LOADER
         std::snprintf(images, sizeof images, "%s: OSC, BIN, OBL", storage::Layout::Update);
-#else
-        std::snprintf(images, sizeof images, "IMAGES: %s/*.OSC, *.BIN", storage::Layout::Update);
-#endif
         screen_.text(8, 204, images);
     }
     screen_.present();

@@ -1,4 +1,3 @@
-#ifdef OPENOSC_RESET_LOADER
 #include "openosc/update/loader_update.hpp"
 #include "openosc/update/crc32.hpp"
 #include "openosc/update/internal_flash.hpp"
@@ -99,4 +98,3 @@ const char* install() {
     return nullptr;
 }
 }
-#endif

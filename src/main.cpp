@@ -21,28 +21,18 @@ int main() {
     const auto request = RecoveryRequest::take();
     // Recovery itself faulted last time: its menu, not an auto-start into the same fault (taken once).
     const bool faulted = ResetRecord::takeRecoveryFault(ResetRecord::retained());
-#ifdef OPENOSC_RESET_LOADER
     const bool menuKeyHeld = (Keypad::read() & (Keypad::F1 | Keypad::F2)) != 0;
-#else
-    const bool menuKeyHeld = (Keypad::read() & Keypad::F2) != 0;
-#endif
     const bool recoveryRequested = menuKeyHeld || request.recovery || faulted;
     Display screen;
     UpdateOperation update(screen);
     bool logoShown = false;
-#ifndef OPENOSC_RAM_TEST
     // Show the logo while CRC checks run. A damaged application still falls back to the menu.
     if (!recoveryRequested) logoShown = screen.initialize(true);
-#endif
     boot_diagnostics.factoryCrc = Crc32::compute(reinterpret_cast<const void*>(layout::FactoryBase), layout::FactoryBytes);
-#ifndef OPENOSC_RAM_TEST
     if (!recoveryRequested && update.installed()) {
         if (logoShown) screen.offerBootFrame();
         Handoff::jump(layout::VectorBase);
     }
-#else
-    (void)recoveryRequested;
-#endif
     if (!logoShown && !screen.initialize(true)) {
         boot_diagnostics.error = 2;
         Watchdog::fatal(2);

@@ -4,11 +4,9 @@
 #include "openosc/platform/input.hpp"
 #include "openosc/platform/handoff.hpp"
 #include "openosc/platform/power.hpp"
-#ifdef OPENOSC_RESET_LOADER
 #include "openosc/platform/board.hpp"
 #include "openosc/platform/system_reset.hpp"
 #include "openosc/update/loader_update.hpp"
-#endif
 
 namespace openosc {
 void RecoveryController::filesKey(uint32_t key) {
@@ -28,12 +26,10 @@ void RecoveryController::filesKey(uint32_t key) {
             message("IMAGE REJECTED", "IMAGE PATH TOO LONG");
             return;
         }
-#ifdef OPENOSC_RESET_LOADER
         if (loader::candidate(imagePath_)) {
             Watchdog::expect(LongOperationMs);
             if (const char* error = loader::stage(imagePath_)) { message("LOADER REJECTED", error); return; }
         } else
-#endif
         if (!update_.inspect(imagePath_)) { message("IMAGE REJECTED", update_.error()); return; }
         yes_ = false;
         state_ = State::Confirm;
@@ -47,12 +43,10 @@ void RecoveryController::drawConfirm() {
     }
     switch (action_) {
     case Action::Update:
-#ifdef OPENOSC_RESET_LOADER
         if (loader::candidate(imagePath_)) {
             views_.confirm("REPLACE BOOTLOADER?", "POWER LOSS MAY REQUIRE SWD", yes_);
             break;
         }
-#endif
         views_.confirm("INSTALL FIRMWARE?", catalog_.name(file_), yes_, &update_.image(), update_.rawBinary(),
                        PackageValidator::find(update_.package(), ResourceKind::Fonts) != nullptr); break;
     case Action::Backup:
@@ -106,7 +100,6 @@ void RecoveryController::offerLaunch(FRESULT deleteResult) {
 }
 void RecoveryController::perform() {
     if (action_ == Action::Update) {
-#ifdef OPENOSC_RESET_LOADER
         if (loader::candidate(imagePath_)) {
             if (disk_.owner() != MediaOwner::Local || !fs_.unmount() || !nor_.restoreLegacyAddressing()) {
                 message("STORAGE ERROR", "CANNOT RELEASE UPDATE FILE"); return;
@@ -119,16 +112,8 @@ void RecoveryController::perform() {
             }
             SystemReset::now();
         }
-#endif
         if (!installImage()) return;
-#ifdef OPENOSC_RESET_LOADER
         action_ = Action::Launch;
-#else
-        yes_ = false;
-        state_ = State::DeleteUpdate;
-        drawConfirm();
-        return;
-#endif
     }
     Watchdog::expect(LongOperationMs);
     if (action_ == Action::Backup) {

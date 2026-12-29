@@ -30,10 +30,6 @@ bool ClockControl::configure(bool keepBootDisplay) {
     oscillator.PLL.PLLState = RCC_PLL_NONE;
     if (HAL_RCC_OscConfig(&oscillator) != HAL_OK) return false;
     if (!selectPerformance(0)) return false;
-#ifdef OPENOSC_APPLICATION
-    // The second stage has already configured PLL3 if it handed us a live logo.
-    if (!keepBootDisplay && !configureDisplayClock()) return false;
-#endif
     return true;
 }
 bool ClockControl::configureDisplayClock() {

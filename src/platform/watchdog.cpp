@@ -11,11 +11,7 @@ extern "C" uint32_t HAL_GetTick(void);
 
 namespace openosc {
 namespace {
-#ifdef OPENOSC_APPLICATION
-constexpr ResetRecord::Source ThisImage = ResetRecord::Source::Application;
-#else
 constexpr ResetRecord::Source ThisImage = ResetRecord::Source::Recovery;
-#endif
 constexpr uint32_t KeyStart = 0xcccc, KeyAccess = 0x5555, KeyRefresh = 0xaaaa;
 WatchdogPolicy policy_;
 uint32_t status_ = 0, fedAt_ = 0; // fedAt_: the ms tick of the last IWDG reload by service().

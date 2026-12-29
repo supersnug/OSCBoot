@@ -113,12 +113,10 @@ bool RecoveryController::releaseHost() {
 void RecoveryController::begin(Action action) {
     action_ = action;
     updated_ = false;
-#ifdef OPENOSC_RESET_LOADER
     if (action == Action::Backup) {
         message("FACTORY BACKUP", "KEEP YOUR PRE-INSTALL SWD COPY");
         return;
     }
-#endif
 #ifdef OPENOSC_GD32H737
     if (action == Action::Backup) {
         message("GD32H737 BOOT", "RECOVERY AT 0x08000000");

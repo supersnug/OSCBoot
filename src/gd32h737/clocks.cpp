@@ -94,11 +94,7 @@ constexpr uint32_t TcmWaitState = 1u; // Required above 350 MHz, datasheet table
 // Only PLL2R feeds TLI. The GD32 ZT706S application uses the tested 30 MHz
 // panel clock. Recovery and the GD32 ZT703S use 20 MHz.
 constexpr uint32_t Pll2N = 96;
-#if defined(OPENOSC_APPLICATION) && OPENOSC_BOARD == 706
-constexpr uint32_t Pll2R = 8, DisplayClockHz = 30000000u;
-#else
 constexpr uint32_t Pll2R = 12, DisplayClockHz = 20000000u;
-#endif
 constexpr uint32_t Pll2P = 10, Pll2Q = 10, Pll2RDivCode = 0; // PLL2RDIV 00: / 2.
 constexpr uint64_t Pll2Vco = uint64_t(Reference) * Pll2N;
 static_assert(Pll2Vco >= VcoMinimum && Pll2Vco <= VcoMaximum, "PLL2 wide VCO range");
@@ -346,12 +342,7 @@ bool ClockControl::configure(bool keepBootDisplay) {
     using gd32h737::Clocks;
     if (Clocks::spi3() != tree.apb2 || Clocks::usart(2) != tree.apb1 ||
         Clocks::usart(5) != tree.apb2 || Clocks::clock48() != 48000000u) return false;
-#ifdef OPENOSC_APPLICATION
-    // The Recovery logo arrives scanning at 20 MHz.
-    if ((!keepBootDisplay || Clocks::tli() != DisplayClockHz) && !configureDisplayClock()) return false;
-#else
     (void)keepBootDisplay;
-#endif
     return true;
 }
 bool ClockControl::configureDisplayClock() {

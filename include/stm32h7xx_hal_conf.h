@@ -8,10 +8,6 @@
 #define HAL_SPI_MODULE_ENABLED
 #define HAL_LTDC_MODULE_ENABLED
 #define HAL_PCD_MODULE_ENABLED
-#ifdef OPENOSC_APPLICATION
-#define HAL_ADC_MODULE_ENABLED
-#define USE_HAL_ADC_REGISTER_CALLBACKS 0U
-#endif
 #ifndef HSE_VALUE
 #define HSE_VALUE 25000000U
 #endif
@@ -39,9 +35,6 @@
 #include "stm32h7xx_hal_spi.h"
 #include "stm32h7xx_hal_ltdc.h"
 #include "stm32h7xx_hal_pcd.h"
-#ifdef OPENOSC_APPLICATION
-#include "stm32h7xx_hal_adc.h"
-#endif
 #define assert_param(expression) ((void)0U)
 
 #ifdef OPENOSC_GD32H737

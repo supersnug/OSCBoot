@@ -1,9 +1,7 @@
 #include "openosc/update/internal_flash.hpp"
 #include "openosc/update/layout.hpp"
 #include "openosc/platform/board.hpp"
-#ifdef OPENOSC_RESET_LOADER
 #include "openosc/update/loader_update.hpp"
-#endif
 
 namespace openosc {
 namespace {
@@ -18,9 +16,7 @@ bool valid(uint32_t address, size_t size) {
 }
 bool InternalFlash::fail(const char* message) { error_ = message; return false; }
 bool InternalFlash::permitted(uint32_t address, size_t bytes) const {
-#ifdef OPENOSC_RESET_LOADER
     if (region_ == Region::Loader) return loader::writable(address, bytes);
-#endif
     return valid(address, bytes);
 }
 bool InternalFlash::wait(uint32_t address) {

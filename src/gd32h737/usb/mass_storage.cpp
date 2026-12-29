@@ -1,4 +1,3 @@
-#ifndef OPENOSC_APPLICATION
 #include "openosc/gd32h737/usb/mass_storage.hpp"
 #include "openosc/board/current.hpp"
 #include "openosc/platform/board.hpp"
@@ -425,4 +424,3 @@ uint32_t UsbMassStorage::state() const {
     return result;
 }
 } // namespace openosc
-#endif

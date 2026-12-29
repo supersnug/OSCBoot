@@ -31,7 +31,7 @@ core_reserved           /* 7..10 */
 .endr
 .endm
 bootstrap_vectors
-#if defined(OPENOSC_RESET_LOADER) && !defined(OPENOSC_GD32H737)
+#ifndef OPENOSC_GD32H737
 .section .reset_alias,"a",%progbits
 bootstrap_vectors
 #endif

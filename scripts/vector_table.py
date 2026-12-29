@@ -5,7 +5,7 @@ word 1 without setting VTOR; our Handoff also sets VTOR to the table. So before 
 its runtime table, every non-reserved entry must lead into the image itself (Thumb), and the
 architecture's reserved entries 7..10 and 13 are 0 (issue #16).
 
-Used by scripts/build.py on every Recovery and application image; also a command:
+Used when packaging each OSCBoot image; also a command:
   vector_table.py firmware.elf firmware.bin
 """
 from __future__ import annotations

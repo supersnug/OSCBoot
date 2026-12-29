@@ -2,8 +2,24 @@
 import struct
 import zlib
 
-from gd32_install import write_hex
 import vector_table
+
+
+def record(address, kind, data):
+    body = struct.pack(">BHB", len(data), address, kind) + data
+    return ":" + body.hex().upper() + f"{-sum(body) & 255:02X}\n"
+
+
+def write_hex(output, parts):
+    # Intel HEX type 04 sets the upper 16 address bits. Leave all reserved sectors absent.
+    with output.open("w", encoding="ascii", newline="\n") as out:
+        for origin, data in parts:
+            for offset in range(0, len(data), 32):
+                address = origin + offset
+                if (address & 0xffff) == 0:
+                    out.write(record(0, 4, struct.pack(">H", address >> 16)))
+                out.write(record(address & 0xffff, 0, data[offset:offset + 32]))
+        out.write(record(0, 1, b""))
 
 
 def segments(elf, ranges):

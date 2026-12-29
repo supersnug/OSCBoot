@@ -3,9 +3,7 @@
 #include "openosc/platform/board.hpp"
 #include "openosc/gd32h737/fmc.hpp"
 #include <cstring>
-#ifdef OPENOSC_RESET_LOADER
 #include "openosc/update/loader_update.hpp"
-#endif
 
 namespace openosc {
 namespace {
@@ -20,9 +18,7 @@ static_assert(writable(layout::FlashEnd - 4, 4) && !writable(layout::FlashEnd - 
 }
 
 bool InternalFlash::permitted(uint32_t address, size_t bytes) const {
-#ifdef OPENOSC_RESET_LOADER
     if (region_ == Region::Loader) return loader::writable(address, bytes);
-#endif
     return writable(address, bytes);
 }
 bool InternalFlash::fail(const char *message) {

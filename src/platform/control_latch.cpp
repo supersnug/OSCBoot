@@ -2,7 +2,6 @@
 #include "openosc/board/current.hpp"
 #include "openosc/platform/board.hpp"
 #include "openosc/platform/critical_section.hpp"
-#include "openosc/platform/usb_trace.hpp"
 
 namespace openosc {
 namespace {
@@ -25,7 +24,6 @@ void ControlLatch::write(uint16_t value) {
     // Every shift disturbs the instrument's supply (see settle() above), so an
     // unchanged word is never resent.
     if (appliedWord == (ValidWord | value)) return;
-    usbtrace::mark(usbtrace::Tag::LatchBegin, value);
     __HAL_RCC_GPIOE_CLK_ENABLE();
     constexpr uint32_t pins = GPIO_PIN_1 | GPIO_PIN_3 | GPIO_PIN_7;
     GPIOE->BSRR = pins << 16;
@@ -48,6 +46,5 @@ void ControlLatch::write(uint16_t value) {
     settle();
     GPIOE->BSRR = uint32_t(GPIO_PIN_3) << 16;
     appliedWord = ValidWord | value;
-    usbtrace::mark(usbtrace::Tag::LatchEnd);
 }
 } // namespace openosc

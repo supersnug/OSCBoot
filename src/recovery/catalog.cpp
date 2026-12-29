@@ -3,9 +3,7 @@
 #include "openosc/update/image_file.hpp"
 #include <cstdio>
 #include <cstring>
-#ifdef OPENOSC_RESET_LOADER
 #include "openosc/update/loader_update.hpp"
-#endif
 
 namespace openosc {
 bool ImageCatalog::load(unsigned page) {
@@ -18,9 +16,7 @@ bool ImageCatalog::load(unsigned page) {
     while ((result = f_readdir(&directory, &info)) == FR_OK && info.fname[0]) {
         if ((info.fattrib & (AM_DIR | AM_HID | AM_SYS))
             || (ImageFile::kind(info.fname) == ImageFile::Kind::Unsupported
-#ifdef OPENOSC_RESET_LOADER
                 && !loader::candidate(info.fname)
-#endif
                )) continue;
         if (total_ >= page * PageSize && count_ < PageSize)
             std::strcpy(names_[count_++], info.fname);
