@@ -10,6 +10,7 @@ namespace openosc::loader {
 namespace {
 alignas(32) uint8_t image[ResetBytes + BodyBytes] __attribute__((section(".loader_staging")));
 Header header;
+ImageInfo info{};
 bool ready;
 constexpr unsigned VectorBytes = 171 * sizeof(uint32_t);
 
@@ -19,6 +20,17 @@ bool exact(FIL& file, void* destination, unsigned size) {
 }
 bool validSize(uint32_t size, uint32_t capacity) {
     return size >= 16 && size <= capacity && size % layout::ProgramBytes == 0;
+}
+const char* imageVersion(const uint8_t* boot, unsigned size) {
+    constexpr unsigned offset = VectorBytes + sizeof(Header);
+    if (size < offset + sizeof(VersionRecord) ||
+        std::memcmp(boot + offset, "OSCVER1", sizeof(VersionRecord::marker))) return "UNKNOWN";
+    const char* version = reinterpret_cast<const char*>(boot + offset + offsetof(VersionRecord, version));
+    const auto length = strnlen(version, sizeof(VersionRecord::version));
+    if (!length || length == sizeof(VersionRecord::version)) return "UNKNOWN";
+    for (size_t i = 0; i < length; ++i)
+        if (version[i] < '!' || version[i] > '~') return "UNKNOWN";
+    return version;
 }
 const char* readImage(FIL& file, Display& screen) {
     if (!exact(file, &header, sizeof header) || std::memcmp(header.magic, "ZT706BL1", 8) ||
@@ -45,14 +57,17 @@ const char* readImage(FIL& file, Display& screen) {
     uint32_t vector[2];
     std::memcpy(vector, image, sizeof vector);
 #ifdef OPENOSC_GD32H737
+    const uint8_t* boot = image;
     const uint32_t bootSize = header.resetBytes;
 #else
+    const uint8_t* boot = image + header.resetBytes;
     const uint32_t bootSize = header.bodyBytes;
     if (std::memcmp(image, image + header.resetBytes, VectorBytes)) return "ENTRY TABLES DISAGREE";
 #endif
     if (vector[0] != 0x2001ff00 || !(vector[1] & 1) ||
         !within(vector[1] & ~1U, 2, layout::LoaderBase, bootSize))
         return "INVALID BOOTLOADER VECTORS";
+    info = {imageVersion(boot, bootSize), total, Crc32::compute(image, total)};
     screen.progress("CHECKING FILE", total, total);
     return nullptr;
 }
@@ -119,8 +134,10 @@ bool candidate(const char* path) {
     const char* dot = std::strrchr(path, '.');
     return dot && !strcasecmp(dot, ".obl");
 }
+const ImageInfo& stagedInfo() { return info; }
 const char* stage(const char* path, Display& screen) {
     ready = false;
+    info = {};
     FIL file{};
     if (f_open(&file, path, FA_READ) != FR_OK) return "CANNOT OPEN BOOTLOADER";
     const char* error = readImage(file, screen);

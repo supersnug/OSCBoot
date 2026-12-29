@@ -27,8 +27,18 @@ struct Header {
     uint32_t board, resetBytes, bodyBytes, resetCrc, bodyCrc, headerCrc;
 };
 static_assert(sizeof(Header) == 32);
+// Optional record in the boot segment, immediately after its integrity header.
+struct VersionRecord {
+    char marker[8];
+    char version[24];
+};
+struct ImageInfo {
+    const char* version;
+    uint32_t bytes, crc;
+};
 bool candidate(const char* path);
 bool installedIntact();
 const char* stage(const char* path, Display& screen);
+const ImageInfo& stagedInfo(); // Valid after stage succeeds, until the next stage or install.
 const char* install(Display& screen);
 }

@@ -16,6 +16,7 @@ SECTIONS {
     .loader_integrity : {
         LONG(0); LONG(0); LONG(0); LONG(0); LONG(0); LONG(0); LONG(0); LONG(0);
     } > BOOT
+    .loader_version : { KEEP(*(.loader_version)) } > BOOT
     .bootstrap : { KEEP(*(.bootstrap*)) . = ALIGN(4); } > BOOT
     .reset_alias : { KEEP(*(.reset_alias)) } > EXTRA
     .text : {
@@ -43,5 +44,6 @@ SECTIONS {
     ASSERT(_ebss + 98304 < _estack, "Insufficient Recovery stack")
     ASSERT(Bootstrap_Fault >= ORIGIN(BOOT) && Bootstrap_Fault < LOADADDR(.text), "Bad bootstrap")
     ASSERT(ADDR(.loader_integrity) == ORIGIN(BOOT) + 684, "Bad loader integrity record location")
+    ASSERT(ADDR(.loader_version) == ADDR(.loader_integrity) + 32 && SIZEOF(.loader_version) == 32, "Bad loader version record")
     ASSERT(DEFINED(__openosc_gd32h737) || SIZEOF(.reset_alias) == 684, "Missing reset vectors")
 }

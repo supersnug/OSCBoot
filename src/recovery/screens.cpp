@@ -67,10 +67,13 @@ void RecoveryScreens::confirm(const char* title, const char* detail, bool yes,
     choices(yes, "CANCEL", "CONFIRM");
     screen_.present();
 }
-void RecoveryScreens::bootloaderConfirm(const char* filename, bool yes) {
+void RecoveryScreens::bootloaderConfirm(const char* filename, const loader::ImageInfo& image, bool yes) {
     frame("REPLACE BOOTLOADER?", ConfirmKeys);
     screen_.text(8, 40, filename);
-    screen_.text(8, 64, "POWER LOSS MAY REQUIRE SWD");
+    screen_.text(8, 64, "VERSION:"); screen_.text(62, 64, image.version);
+    screen_.text(8, 82, "IMAGE BYTES:"); screen_.number(86, 82, image.bytes);
+    screen_.text(8, 98, "IMAGE CRC32:"); screen_.number(86, 98, image.crc, 8, 16);
+    screen_.text(8, 116, "POWER LOSS MAY REQUIRE SWD");
     choices(yes, "CANCEL", "CONFIRM");
     screen_.present();
 }

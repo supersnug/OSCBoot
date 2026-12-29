@@ -14,6 +14,9 @@ const uint32_t openosc_recovery_install_marker[4] = {
     openosc::RecoveryRequest::InstallMarker[0], openosc::RecoveryRequest::InstallMarker[1],
     openosc::RecoveryRequest::InstallMarker[2], openosc::RecoveryRequest::InstallMarker[3]};
 
+__attribute__((section(".loader_version"), used, aligned(1)))
+static constexpr openosc::loader::VersionRecord loaderVersion = {"OSCVER1", OSCBOOT_VERSION};
+
 int main() {
     using namespace openosc;
     Display::takeBootFrame(); // Discard a marker left by an older app that did not consume it.

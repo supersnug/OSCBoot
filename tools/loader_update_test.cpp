@@ -98,8 +98,34 @@ int main(int argc, char** argv) {
     file = original;
     loader::Header h;
     std::memcpy(&h, file.data(), sizeof h);
+    const auto bootOffset = sizeof h + (layout::LoaderBase == loader::ResetBase ? 0 : h.resetBytes);
+    const auto recordOffset = bootOffset + 171 * sizeof(uint32_t) + sizeof h;
+    const auto bootBytes = layout::LoaderBase == loader::ResetBase ? h.resetBytes : h.bodyBytes;
+    const bool fitsVersion = recordOffset + sizeof(loader::VersionRecord) <= bootOffset + bootBytes;
+    // The selected package supplies the version, independently of the running installer.
+    if (fitsVersion) {
+        for (const char* expected : {"5.4.3", "UNKNOWN"}) {
+            loader::VersionRecord record{"OSCVER1", "5.4.3"};
+            if (!std::strcmp(expected, "UNKNOWN")) std::memset(record.version, '9', sizeof record.version);
+            std::memcpy(file.data() + recordOffset, &record, sizeof record);
+            loader::Header modified = h;
+            modified.resetCrc = Crc32::compute(file.data() + sizeof h, h.resetBytes);
+            modified.bodyCrc = Crc32::compute(file.data() + sizeof h + h.resetBytes, h.bodyBytes);
+            modified.headerCrc = Crc32::compute(&modified, offsetof(loader::Header, headerCrc));
+            std::memcpy(file.data(), &modified, sizeof modified);
+            assert(!loader::stage("renamed.obl", screen));
+            assert(!std::strcmp(loader::stagedInfo().version, expected));
+        }
+        file = original;
+    }
     std::memset(chip, 0x55, ChipBytes);
-    assert(!loader::stage("file", screen) && !loader::install(screen));
+    assert(!loader::stage("file", screen));
+    const auto& info = loader::stagedInfo();
+    assert(info.bytes == original.size() - sizeof h);
+    assert(info.crc == Crc32::compute(original.data() + sizeof h, info.bytes));
+    if (!fitsVersion || std::memcmp(original.data() + recordOffset, "OSCVER1", 8))
+        assert(!std::strcmp(info.version, "UNKNOWN"));
+    assert(!loader::install(screen));
     assert(sawChecking && sawWriting && sawVerifying);
     assert(!std::strcmp(lastStage, "UPDATE VERIFIED") && lastDone == lastTotal);
     assert(!std::memcmp(chip, original.data() + sizeof h, h.resetBytes));

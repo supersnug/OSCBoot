@@ -43,7 +43,7 @@ void RecoveryController::drawConfirm() {
     }
     switch (action_) {
     case Action::UpdateBootloader:
-        views_.bootloaderConfirm(catalog_.name(file_), yes_); break;
+        views_.bootloaderConfirm(catalog_.name(file_), loader::stagedInfo(), yes_); break;
     case Action::Update:
         views_.confirm("INSTALL FIRMWARE?", catalog_.name(file_), yes_, &update_.image(), update_.rawBinary(),
                        PackageValidator::find(update_.package(), ResourceKind::Fonts) != nullptr); break;
