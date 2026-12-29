@@ -36,8 +36,9 @@ The STM32 map beyond the nominal 128 KiB relies on the ZT-706S/OpenOSC layout. T
 Copy a file into `/openosc/UPDATE` over the bootloader's USB mass-storage UI and safely eject the volume. Select the update action, choose the file and confirm:
 
 - **`.OSC` or board-tagged `.BIN`:** validate the board, image bounds, vectors and checksums; install to the linked Application address, verify, then boot. A later normal reset starts the installed image without rewriting it. An interrupted Application write leaves the bootloader available.
-- **`.obl`:** the bootloader reads the entire board-specific replacement into reserved AXI SRAM and checks its sizes, CRCs and reset entry. A separate **REPLACE BOOTLOADER?** confirmation precedes any erase. It releases the filesystem, programs from RAM, writes the reset prefix last, verifies both ranges, and resets. CRCs detect corruption; they do not authenticate a publisher. Use a trusted build.
-- A detected loader-write error displays **SWD RECOVERY NEEDED** while the running RAM copy is available. Power loss during bootloader replacement can leave no working reset vector and a blank display. Reprogram the same MCU-specific HEX via SWD.
+- **`.obl`:** the bootloader stages and validates the entire board-specific replacement in SRAM. After **REPLACE BOOTLOADER?** is confirmed, it erases the reset vector and programs both ranges except the first 16 bytes. It checks the flash readback against the package CRCs using the staged prefix in place of those erased bytes. Only on a match does it write the prefix, read back both complete ranges, and reset.
+- On each boot, after board initialization and before starting the Application or opening Recovery, OSCBoot checks both installed segments against a board-specific CRC record embedded at build time. The check covers the same bytes for SWD and `.obl` installs and excludes factory data and the Application. Older `.obl` files remain installable; an older bootloader will retain its original startup behavior.
+- An installer readback error or a failed boot-time check displays **SWD RECOVERY NEEDED** if the display still works. A damaged reset vector, startup code, or unreadable flash can prevent the check or screen from running. Reprogram the matching HEX via SWD. CRCs detect accidental corruption; they do not authenticate a publisher.
 
 ## Verification boundary
 

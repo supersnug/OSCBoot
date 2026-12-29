@@ -18,8 +18,8 @@ ENTRIES = 171  # 16 core entries, IRQ 0..154 (vectors.S).
 RESERVED = (7, 8, 9, 10, 13)
 
 
-def section_address(elf: bytes, name: str) -> int:
-    """The address of an ELF32 little-endian section (the image's origin: .isr_vector)."""
+def section_location(elf: bytes, name: str) -> tuple[int, int, int]:
+    """Return the virtual address, file offset and size of an ELF32 little-endian section."""
     if len(elf) < 52 or elf[:4] != b"\x7fELF" or elf[4] != 1 or elf[5] != 1:
         raise ValueError("Not an ELF32 little-endian file")
     shoff, = struct.unpack_from("<I", elf, 0x20)
@@ -38,8 +38,12 @@ def section_address(elf: bytes, name: str) -> int:
         if end < 0:
             raise ValueError("ELF section name outside its table")
         if elf[strings + entry[0]:end].decode() == name:
-            return entry[3]
+            return entry[3:6]
     raise ValueError(f"No {name} section")
+
+
+def section_address(elf: bytes, name: str) -> int:
+    return section_location(elf, name)[0]
 
 
 def problems(image: bytes, origin: int) -> list[str]:

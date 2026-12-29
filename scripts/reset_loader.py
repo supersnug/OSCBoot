@@ -49,24 +49,57 @@ def segments(elf, ranges):
     return parts
 
 
+def loader_ranges(gd32):
+    return [(0x08000000, 0x20000 if gd32 else 0x1c000),
+            (0x083a0000 if gd32 else 0x08020000, 0x20000)]
+
+
+def header(magic, board, reset, body, reset_crc, body_crc):
+    prefix = struct.pack("<8s5I", magic, board.image_board_id, len(reset), len(body), reset_crc, body_crc)
+    return prefix + struct.pack("<I", zlib.crc32(prefix))
+
+
+def integrity_record(reset, body, board, gd32):
+    # The embedded record has its own CRC. Omit it from the CRC of its enclosing segment.
+    offset = vector_table.ENTRIES * 4
+    boot = reset if gd32 else body
+    boot_crc = zlib.crc32(boot[offset + 32:], zlib.crc32(boot[:offset]))
+    return header(b"OSCBCRC1", board, reset, body,
+                  boot_crc if gd32 else zlib.crc32(reset), zlib.crc32(body) if gd32 else boot_crc)
+
+
+def stamp_elf(elf_path, board, gd32):
+    elf = elf_path.read_bytes()
+    ranges = loader_ranges(gd32)
+    reset, body = segments(elf, ranges)
+    address, offset, size = vector_table.section_location(elf, ".loader_integrity")
+    expected = ranges[0 if gd32 else 1][0] + vector_table.ENTRIES * 4
+    if address != expected or size != 32 or offset + size > len(elf):
+        raise ValueError("Invalid loader integrity section")
+    with elf_path.open("r+b") as out:
+        out.seek(offset)
+        out.write(integrity_record(reset, body, board, gd32))
+
+
 def build(elf_path, intermediate, board, gd32):
     # Never leave the flattened image available for direct programming.
     intermediate.unlink(missing_ok=True)
-    ranges = [(0x08000000, 0x20000 if gd32 else 0x1c000),
-              (0x083a0000 if gd32 else 0x08020000, 0x20000)]
+    ranges = loader_ranges(gd32)
     reset, body = segments(elf_path.read_bytes(), ranges)
     table = reset if gd32 else body
     origin = ranges[0 if gd32 else 1][0]
     if vector_table.problems(table, origin) or reset[:684] != table[:684]:
         raise ValueError("Invalid loader vector tables")
+    offset = vector_table.ENTRIES * 4
+    if table[offset:offset + 32] != integrity_record(reset, body, board, gd32):
+        raise ValueError("Invalid installed loader checksum")
     name = f"OSCBoot-ZT{board.model}S-" + ("GD32H737" if gd32 else "STM32H7B0")
     write_hex(intermediate.with_name(name + ".hex"), [(ranges[0][0], reset), (ranges[1][0], body)])
     for part, (address, _) in zip((reset, body), ranges):
         intermediate.with_name(f"{name}-{address:08X}.bin").write_bytes(part)
     # Keep the original OBL format signature; image_board_id selects the model AND MCU.
-    prefix = struct.pack("<8s5I", b"ZT706BL1", board.image_board_id, len(reset), len(body),
-                         zlib.crc32(reset), zlib.crc32(body))
+    package_header = header(b"ZT706BL1", board, reset, body, zlib.crc32(reset), zlib.crc32(body))
     intermediate.with_name(name + ".obl").write_bytes(
-        prefix + struct.pack("<I", zlib.crc32(prefix)) + reset + body)
+        package_header + reset + body)
     # The generic build-system target is the reset segment only; never a gap-filled image.
     intermediate.write_bytes(reset)

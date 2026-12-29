@@ -17,6 +17,8 @@ using namespace openosc;
 namespace {
 std::vector<uint8_t> file;
 size_t cursor, operations, failAt;
+uint32_t corruptWrite = 0;
+bool incompleteErase = false;
 constexpr uint32_t ChipBytes = 0x3c0000;
 auto* const chip = reinterpret_cast<uint8_t*>(loader::ResetBase);
 bool injectedFailure() { return ++operations == failAt; }
@@ -40,6 +42,7 @@ bool InternalFlash::eraseSector(uint32_t address) {
     assert(address % layout::SectorBytes == 0);
     if (injectedFailure()) { error_ = "erase"; return false; }
     std::memset(chip + (address - loader::ResetBase), 0xff, layout::SectorBytes);
+    if (incompleteErase && address == loader::ResetBase) chip[4] = 0x55;
     return true;
 }
 bool InternalFlash::program(uint32_t address, const void* src, size_t size) {
@@ -49,6 +52,7 @@ bool InternalFlash::program(uint32_t address, const void* src, size_t size) {
     uint8_t* dst = chip + (address - loader::ResetBase);
     assert(std::all_of(dst, dst + size, [](uint8_t b) { return b == 0xff; }));
     std::memcpy(dst, src, size);
+    if (address == corruptWrite) dst[0] ^= 1; // Programming reported success.
     return true;
 }
 int main(int argc, char** argv) {
@@ -87,6 +91,46 @@ int main(int argc, char** argv) {
     assert(!std::memcmp(chip + (loader::BodyBase - loader::ResetBase),
                         original.data() + sizeof h + h.resetBytes, h.bodyBytes));
     const size_t steps = operations;
+    // Older .obl files remain installable. New builds carry a boot-time record after the vectors.
+    const uint32_t stampOffset = layout::LoaderBase - loader::ResetBase + 171 * sizeof(uint32_t);
+    const bool stamped = !std::memcmp(chip + stampOffset, "OSCBCRC1", 8);
+    assert(loader::installedIntact() == stamped);
+    if (stamped) {
+        const uint32_t bodyOffset = loader::BodyBase - loader::ResetBase;
+        for (uint32_t pos : {0U, h.resetBytes - 1, bodyOffset, bodyOffset + h.bodyBytes - 1,
+                             stampOffset, stampOffset + 28}) {
+            chip[pos] ^= 1;
+            assert(!loader::installedIntact());
+            chip[pos] ^= 1;
+        }
+        chip[layout::CalibrationBase - loader::ResetBase] ^= 1;
+        chip[layout::ApplicationBase - loader::ResetBase] ^= 1;
+        assert(loader::installedIntact()); // Neither belongs to OSCBoot.
+        // A consistent record CRC must not allow lengths outside the owned flash.
+        loader::Header stamp;
+        std::memcpy(&stamp, chip + stampOffset, sizeof stamp);
+        stamp.bodyBytes = UINT32_MAX - 15;
+        stamp.headerCrc = Crc32::compute(&stamp, offsetof(loader::Header, headerCrc));
+        std::memcpy(chip + stampOffset, &stamp, sizeof stamp);
+        assert(!loader::installedIntact());
+    }
+    incompleteErase = true;
+    operations = 0;
+    assert(!loader::stage("file"));
+    const char* eraseError = loader::install();
+    assert(eraseError && !std::strcmp(eraseError, "BOOTLOADER ERASE VERIFY FAILED") && operations == 1);
+    incompleteErase = false;
+    for (const auto address : {loader::BodyBase, loader::ResetBase + layout::ProgramBytes, loader::ResetBase}) {
+        corruptWrite = address;
+        std::memset(chip, 0x55, ChipBytes);
+        assert(!loader::stage("file"));
+        const char* error = loader::install();
+        assert(error && !std::strcmp(error, "BOOTLOADER READBACK FAILED"));
+        if (address != loader::ResetBase)
+            assert(std::all_of(chip, chip + layout::ProgramBytes, [](uint8_t b) { return b == 0xff; }));
+        assert(!loader::installedIntact());
+    }
+    corruptWrite = 0;
     for (failAt = 1; failAt <= steps; ++failAt) {
         operations = 0;
         std::memset(chip, 0x55, ChipBytes);

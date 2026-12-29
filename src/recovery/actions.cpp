@@ -106,10 +106,7 @@ void RecoveryController::perform() {
             }
             Watchdog::expect(LongOperationMs);
             views_.message("WRITING BOOTLOADER", "KEEP POWER CONNECTED");
-            if (loader::install()) {
-                screen_.swdRecoveryNeeded();
-                for (;;) { Watchdog::heartbeat(); Board::service(); }
-            }
+            if (loader::install()) screen_.haltForSwdRecovery();
             SystemReset::now();
         }
         if (!installImage()) return;

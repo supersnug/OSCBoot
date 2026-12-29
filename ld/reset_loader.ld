@@ -12,6 +12,10 @@ MEMORY {
 _estack = ORIGIN(RAM) + LENGTH(RAM);
 SECTIONS {
     .isr_vector : { KEEP(*(.isr_vector)) } > BOOT
+    /* Stamped after linking. Outside the vector table copied to the STM32 reset alias. */
+    .loader_integrity : {
+        LONG(0); LONG(0); LONG(0); LONG(0); LONG(0); LONG(0); LONG(0); LONG(0);
+    } > BOOT
     .bootstrap : { KEEP(*(.bootstrap*)) . = ALIGN(4); } > BOOT
     .reset_alias : { KEEP(*(.reset_alias)) } > EXTRA
     .text : {
@@ -38,5 +42,6 @@ SECTIONS {
     /DISCARD/ : { *(.comment) *(.note*) }
     ASSERT(_ebss + 98304 < _estack, "Insufficient Recovery stack")
     ASSERT(Bootstrap_Fault >= ORIGIN(BOOT) && Bootstrap_Fault < LOADADDR(.text), "Bad bootstrap")
+    ASSERT(ADDR(.loader_integrity) == ORIGIN(BOOT) + 684, "Bad loader integrity record location")
     ASSERT(DEFINED(__openosc_gd32h737) || SIZEOF(.reset_alias) == 684, "Missing reset vectors")
 }

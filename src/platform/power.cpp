@@ -36,8 +36,7 @@ void PowerControl::backlight(bool enabled) {
     TIM15->EGR = TIM_EGR_UG; TIM15->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
 }
 namespace {
-// The power key as a plain input without pull, as the factory configures it (PC10 on the ZT703S, PA6 on
-// the ZT706S). Recovery has not set it up (Keypad::initialize does only in the application).
+// The power key as a plain input without pull (PC10 on the ZT703S, PA6 on the ZT706S).
 constexpr auto PowerKey = board::Current::PowerKey;
 static_assert(PowerKey.pull == board::Pull::None, "The power key is read without a pull");
 GPIO_TypeDef *powerKeyPort() { return PowerKey.pin.port == board::Port::A ? GPIOA : GPIOC; }

@@ -7,3 +7,4 @@ program = env.get("PIOMAINPROG")
 if program:
     root = Path(env.subst("$PROJECT_DIR"))
     env.Depends(program, [env.File(str(path)) for path in sorted((root / "ld").glob("*.ld"))])
+    env.Depends(program, env.File(str(root / "scripts/reset_loader.py")))

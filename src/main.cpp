@@ -6,6 +6,7 @@
 #include "openosc/platform/reset_record.hpp"
 #include "openosc/recovery/controller.hpp"
 #include "openosc/update/crc32.hpp"
+#include "openosc/update/loader_update.hpp"
 
 // The OpenOSC Application looks for this marker before posting an install request.
 extern "C" __attribute__((section(".bootstrap.install_request"), used))
@@ -17,13 +18,17 @@ int main() {
     using namespace openosc;
     Display::takeBootFrame(); // Discard a marker left by an older app that did not consume it.
     if (!Board::initialize()) Watchdog::fatal(boot_diagnostics.error);
+    Display screen;
+    if (!loader::installedIntact()) {
+        if (screen.initialize()) screen.haltForSwdRecovery();
+        Watchdog::fatal(2); // Display unavailable. Never fall through to the Application or Recovery.
+    }
     Board::delay(30);
     const auto request = RecoveryRequest::take();
     // Recovery itself faulted last time: its menu, not an auto-start into the same fault (taken once).
     const bool faulted = ResetRecord::takeRecoveryFault(ResetRecord::retained());
     const bool menuKeyHeld = (Keypad::read() & (Keypad::F1 | Keypad::F2)) != 0;
     const bool recoveryRequested = menuKeyHeld || request.recovery || faulted;
-    Display screen;
     UpdateOperation update(screen);
     bool logoShown = false;
     // Show the logo while CRC checks run. A damaged application still falls back to the menu.
@@ -33,7 +38,7 @@ int main() {
         if (logoShown) screen.offerBootFrame();
         Handoff::jump(layout::VectorBase);
     }
-    if (!logoShown && !screen.initialize(true)) {
+    if (!logoShown && !screen.initialize(!faulted)) {
         boot_diagnostics.error = 2;
         Watchdog::fatal(2);
     }

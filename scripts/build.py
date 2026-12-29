@@ -48,6 +48,10 @@ loader_version = (root / "OSCBOOT_VERSION").read_text().strip()
 env.Append(CPPDEFINES=[("OSCBOOT_VERSION", '\\"' + loader_version + '\\"')])
 env.BoardConfig().update("upload.maximum_size", (256 if gd32 else 240) * 1024)
 
+def stamp_loader(source, target, env):
+    reset_loader.stamp_elf(Path(str(target[0])), board, gd32)
+
+
 def package_loader(source, target, env):
     image = Path(str(target[0]))
     # Replace PlatformIO's flat intermediate: it spans protected sectors.
@@ -58,5 +62,6 @@ def require_addressed_upload(source, target, env):
     sys.exit("Use the MCU-specific sparse HEX with an SWD programmer; firmware.bin is only the reset segment.")
 
 
+env.AddPostAction("$BUILD_DIR/${PROGNAME}.elf", stamp_loader)
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", package_loader)
 env.AddPreAction("upload", require_addressed_upload)

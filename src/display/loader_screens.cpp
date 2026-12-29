@@ -1,4 +1,6 @@
 #include "openosc/display/display.hpp"
+#include "openosc/platform/board.hpp"
+#include "openosc/platform/watchdog.hpp"
 #include <cstring>
 
 namespace openosc {
@@ -27,10 +29,15 @@ void Display::bootLogo() {
     centered(*this, 168, "v" OSCBOOT_VERSION, trace, 2);
 }
 
-void Display::swdRecoveryNeeded() {
+void Display::bootError(const char* message, const char* prompt) {
     clear(0x03fa); // RGB565 approximation of #007ECC.
     centered(*this, 12, "OSCBOOT", White, 2);
-    centered(*this, 108, "SWD RECOVERY NEEDED", White, 2);
+    centered(*this, 108, message, White, 2);
+    if (prompt) centered(*this, 214, prompt, White, 2);
     present();
+}
+[[noreturn]] void Display::haltForSwdRecovery() {
+    bootError("SWD RECOVERY NEEDED");
+    for (;;) { Watchdog::heartbeat(); Board::service(); }
 }
 }

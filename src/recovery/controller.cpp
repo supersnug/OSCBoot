@@ -6,9 +6,27 @@
 #include <cstring>
 #include "openosc/platform/board.hpp"
 #include "openosc/platform/input.hpp"
+#include "openosc/platform/reset_record.hpp"
 
 namespace openosc {
 [[noreturn]] void RecoveryController::run(bool faulted) {
+    if (faulted) {
+        const char* reason = "PROCESSOR FAULT";
+        if (boot_diagnostics.lastCause == uint32_t(ResetRecord::Cause::Interrupt)) {
+            std::snprintf(detail_, sizeof detail_, "UNEXPECTED VECTOR %lu",
+                          static_cast<unsigned long>(boot_diagnostics.lastDetail));
+            reason = detail_;
+        } else if (boot_diagnostics.lastPc) {
+            std::snprintf(detail_, sizeof detail_, "FAULT AT PC %08lX",
+                          static_cast<unsigned long>(boot_diagnostics.lastPc));
+            reason = detail_;
+        }
+        screen_.bootError(reason, "PRESS ANY KEY TO CONTINUE");
+        while (!Keypad::pressed()) {
+            Watchdog::heartbeat();
+            Board::delay(1);
+        }
+    }
     views_.menu(selected_, 0, 0, "INITIALIZING STORAGE...");
     Watchdog::heartbeat();
     norReady_ = nor_.initialize();

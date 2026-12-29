@@ -6,7 +6,8 @@
 | Image is missing from the picker | Check `/openosc/UPDATE`, the file extension, and that the computer has ejected the USB disk. |
 | Image is rejected | Check the MCU in the filename. Use an intact `.OSC`, a board-tagged Application `.BIN`, or the matching `.obl`. A `.ZTK`, untagged BIN, or SWD segment is not an Application update. |
 | Application installation was interrupted | Enter the bootloader menu and reinstall the complete Application file. |
-| **SWD RECOVERY NEEDED**, or a blank display after an interrupted loader write | The reset vector may no longer be usable. [Restore the matching OSCBoot HEX via SWD](Installation.md). A damaged loader cannot always display an error. |
+| Blue **OSCBOOT** screen with **PRESS ANY KEY TO CONTINUE** | OSCBoot recorded a processor fault or unexpected interrupt before resetting. Note the error in the middle, then press any front-panel key to enter Recovery. |
+| **SWD RECOVERY NEEDED**, or a blank display after an interrupted loader write | A bootloader write failed or the boot-time check found a missing or damaged loader image. [Restore the matching OSCBoot HEX via SWD](Installation.md). A damaged loader cannot always display an error. |
 | Programmer refuses a flash range | Verify its MCU support, sector geometry and existing SWD access. Stop if it requires mass erase or a security-level change. |
 
 Report boot, SWD installation and bootloader self-update (`.obl`) failures to [OSCBoot](https://github.com/Sarulean/OSCBoot/issues/new/choose). Report other Recovery issues, including Application installs (`.OSC` / board-tagged `.BIN`), USB disk, FAT and calibration, to [OpenOSC upstream](https://github.com/bve/OpenOSC/issues/new/choose). Include the scope model, MCU, version, filename and last visible message. For help with those inherited features, see [OpenOSC Recovery](https://github.com/bve/OpenOSC/wiki/Recovery).

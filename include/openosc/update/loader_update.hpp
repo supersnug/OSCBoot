@@ -27,6 +27,7 @@ struct Header {
 };
 static_assert(sizeof(Header) == 32);
 bool candidate(const char* path);
+bool installedIntact();
 const char* stage(const char* path);
 const char* install();
 }

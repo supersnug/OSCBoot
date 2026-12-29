@@ -3,6 +3,7 @@
 #include "openosc/update/internal_flash.hpp"
 #include "openosc/platform/watchdog.hpp"
 #include "ff.h"
+#include <algorithm>
 #include <cstring>
 #include <strings.h>
 
@@ -11,6 +12,7 @@ namespace {
 alignas(32) uint8_t image[ResetBytes + BodyBytes] __attribute__((section(".loader_staging")));
 Header header;
 bool ready;
+constexpr unsigned VectorBytes = 171 * sizeof(uint32_t);
 
 bool exact(FIL& file, void* destination, unsigned size) {
     UINT count = 0;
@@ -28,10 +30,9 @@ const char* readImage(FIL& file) {
         f_size(&file) != sizeof header + header.resetBytes + header.bodyBytes)
         return "INVALID BOOTLOADER SIZE";
     const unsigned total = header.resetBytes + header.bodyBytes;
-    constexpr unsigned vectorBytes = 171 * sizeof(uint32_t);
-    if (header.resetBytes < vectorBytes) return "MISSING RESET VECTORS";
+    if (header.resetBytes < VectorBytes) return "MISSING RESET VECTORS";
 #ifndef OPENOSC_GD32H737
-    if (header.bodyBytes < vectorBytes) return "MISSING APPLICATION RETURN ENTRY";
+    if (header.bodyBytes < VectorBytes) return "MISSING APPLICATION RETURN ENTRY";
 #endif
     for (unsigned offset = 0; offset < total;) {
         const unsigned count = total - offset < 4096 ? total - offset : 4096;
@@ -48,7 +49,7 @@ const char* readImage(FIL& file) {
     const uint32_t bootSize = header.resetBytes;
 #else
     const uint32_t bootSize = header.bodyBytes;
-    if (std::memcmp(image, image + header.resetBytes, vectorBytes)) return "ENTRY TABLES DISAGREE";
+    if (std::memcmp(image, image + header.resetBytes, VectorBytes)) return "ENTRY TABLES DISAGREE";
 #endif
     if (vector[0] != 0x2001ff00 || !(vector[1] & 1) ||
         !within(vector[1] & ~1U, 2, layout::LoaderBase, bootSize))
@@ -66,6 +67,37 @@ bool writePart(InternalFlash& flash, uint32_t base, const uint8_t* bytes, uint32
     }
     return true;
 }
+bool readbackMatches(const uint8_t* resetPrefix) {
+    const auto* reset = reinterpret_cast<const uint8_t*>(ResetBase);
+    Crc32 resetCrc;
+    resetCrc.update(resetPrefix, layout::ProgramBytes);
+    resetCrc.update(reset + layout::ProgramBytes, header.resetBytes - layout::ProgramBytes);
+    return resetCrc.value() == header.resetCrc &&
+           Crc32::compute(reinterpret_cast<const void*>(BodyBase), header.bodyBytes) == header.bodyCrc;
+}
+}
+
+bool installedIntact() {
+    const auto* reset = reinterpret_cast<const uint8_t*>(ResetBase);
+    const auto* body = reinterpret_cast<const uint8_t*>(BodyBase);
+    const bool bootAtReset = layout::LoaderBase == ResetBase;
+    const auto* boot = bootAtReset ? reset : body;
+    Header stamp;
+    std::memcpy(&stamp, boot + VectorBytes, sizeof stamp);
+    // Check the fixed-size record before using either length to read flash.
+    if (std::memcmp(stamp.magic, "OSCBCRC1", 8) ||
+        Crc32::compute(&stamp, offsetof(Header, headerCrc)) != stamp.headerCrc ||
+        stamp.board != layout::BoardId || !validSize(stamp.resetBytes, ResetBytes) ||
+        !validSize(stamp.bodyBytes, BodyBytes)) return false;
+    const uint32_t bootBytes = bootAtReset ? stamp.resetBytes : stamp.bodyBytes;
+    constexpr unsigned afterStamp = VectorBytes + sizeof stamp;
+    if (bootBytes < afterStamp || stamp.resetBytes < VectorBytes) return false;
+    Crc32 bootCrc;
+    bootCrc.update(boot, VectorBytes);
+    bootCrc.update(boot + afterStamp, bootBytes - afterStamp);
+    if (bootAtReset)
+        return bootCrc.value() == stamp.resetCrc && Crc32::compute(body, stamp.bodyBytes) == stamp.bodyCrc;
+    return bootCrc.value() == stamp.bodyCrc && Crc32::compute(reset, stamp.resetBytes) == stamp.resetCrc;
 }
 
 bool candidate(const char* path) {
@@ -86,15 +118,26 @@ const char* install() {
     ready = false;
     InternalFlash flash(InternalFlash::Region::Loader);
     // All handlers, code, constants and source bytes are now in SRAM. Publish reset last.
-    const bool written = flash.eraseSector(ResetBase) &&
-        writePart(flash, BodyBase, image + header.resetBytes, header.bodyBytes) &&
-        writePart(flash, ResetBase, image, header.resetBytes) &&
-        flash.program(ResetBase, image, layout::ProgramBytes);
+    const auto* reset = reinterpret_cast<const uint8_t*>(ResetBase);
+    constexpr unsigned prefix = layout::ProgramBytes;
+    const char* error = nullptr;
+    if (!flash.eraseSector(ResetBase)) {
+        error = flash.error();
+    } else if (!std::all_of(reset, reset + prefix, [](uint8_t byte) { return byte == 0xff; })) {
+        error = "BOOTLOADER ERASE VERIFY FAILED";
+    } else if (!writePart(flash, BodyBase, image + header.resetBytes, header.bodyBytes) ||
+               !writePart(flash, ResetBase, image, header.resetBytes)) {
+        error = flash.error();
+    } else {
+        // Verify the prospective image while the reset vector is still erased.
+        if (!readbackMatches(image))
+            error = "BOOTLOADER READBACK FAILED";
+        else if (!flash.program(ResetBase, image, prefix))
+            error = flash.error();
+        else if (!readbackMatches(reset))
+            error = "BOOTLOADER READBACK FAILED";
+    }
     flash.lock();
-    if (!written) return flash.error();
-    if (Crc32::compute(reinterpret_cast<const void*>(ResetBase), header.resetBytes) != header.resetCrc ||
-        Crc32::compute(reinterpret_cast<const void*>(BodyBase), header.bodyBytes) != header.bodyCrc)
-        return "BOOTLOADER READBACK FAILED";
-    return nullptr;
+    return error;
 }
 }
