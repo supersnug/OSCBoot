@@ -113,8 +113,8 @@ void RecoveryController::perform() {
             }
             Watchdog::expect(LongOperationMs);
             views_.message("WRITING BOOTLOADER", "KEEP POWER CONNECTED");
-            if (const char* error = loader::install()) {
-                screen_.swdRecoveryNeeded(error);
+            if (loader::install()) {
+                screen_.swdRecoveryNeeded();
                 for (;;) { Watchdog::heartbeat(); Board::service(); }
             }
             SystemReset::now();

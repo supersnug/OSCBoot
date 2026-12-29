@@ -28,11 +28,10 @@ void Display::bootLogo() {
     centered(*this, 168, "v" OSCBOOT_VERSION, trace, 2);
 }
 
-void Display::swdRecoveryNeeded(const char* detail) {
-    clear(0x0195); // Deep blue; the entire screen remains legible in two colors.
-    centered(*this, 75, "OSCBOOT", White, 2);
+void Display::swdRecoveryNeeded() {
+    clear(0x03fa); // RGB565 approximation of #007ECC.
+    centered(*this, 12, "OSCBOOT", White, 2);
     centered(*this, 108, "SWD RECOVERY NEEDED", White, 2);
-    centered(*this, 150, detail, White, 1);
     present();
 }
 }
