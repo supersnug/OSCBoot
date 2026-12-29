@@ -52,12 +52,20 @@ bool InternalFlash::program(uint32_t address, const void* src, size_t size) {
     return true;
 }
 int main(int argc, char** argv) {
-    assert(argc == 2);
+    assert(argc >= 2);
     std::ifstream input(argv[1], std::ios::binary);
     const std::vector<uint8_t> original{std::istreambuf_iterator<char>(input), {}};
     assert(original.size() > sizeof(loader::Header));
     assert(mmap(chip, ChipBytes, PROT_READ | PROT_WRITE,
                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == chip);
+    // Optional remaining arguments are genuine packages for other models / MCUs.
+    for (int i = 2; i < argc; ++i) {
+        std::ifstream other(argv[i], std::ios::binary);
+        file.assign(std::istreambuf_iterator<char>(other), {});
+        const char* error = loader::stage("file");
+        assert(error && !std::strcmp(error, "WRONG BOOTLOADER BOARD"));
+        assert(loader::install() && !operations);
+    }
     for (size_t pos : {size_t(0), size_t(8), size_t(31), original.size() - 1}) {
         file = original;
         file[pos] ^= 1;

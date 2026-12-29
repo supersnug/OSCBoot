@@ -33,7 +33,7 @@ def segments(elf, ranges):
     return parts
 
 
-def build(elf_path, intermediate, board_id, gd32):
+def build(elf_path, intermediate, board, gd32):
     # Never leave the flattened image available for direct programming.
     intermediate.unlink(missing_ok=True)
     ranges = [(0x08000000, 0x20000 if gd32 else 0x1c000),
@@ -43,11 +43,12 @@ def build(elf_path, intermediate, board_id, gd32):
     origin = ranges[0 if gd32 else 1][0]
     if vector_table.problems(table, origin) or reset[:684] != table[:684]:
         raise ValueError("Invalid loader vector tables")
-    name = "OSCBoot-ZT706S-" + ("GD32H737" if gd32 else "STM32H7B0")
+    name = f"OSCBoot-ZT{board.model}S-" + ("GD32H737" if gd32 else "STM32H7B0")
     write_hex(intermediate.with_name(name + ".hex"), [(ranges[0][0], reset), (ranges[1][0], body)])
     for part, (address, _) in zip((reset, body), ranges):
         intermediate.with_name(f"{name}-{address:08X}.bin").write_bytes(part)
-    prefix = struct.pack("<8s5I", b"ZT706BL1", board_id, len(reset), len(body),
+    # Keep the original OBL format signature; image_board_id selects the model AND MCU.
+    prefix = struct.pack("<8s5I", b"ZT706BL1", board.image_board_id, len(reset), len(body),
                          zlib.crc32(reset), zlib.crc32(body))
     intermediate.with_name(name + ".obl").write_bytes(
         prefix + struct.pack("<I", zlib.crc32(prefix)) + reset + body)

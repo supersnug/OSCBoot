@@ -170,7 +170,7 @@ elif image_kind == "bootloader":
     def package_loader(source, target, env):
         image = Path(str(target[0]))
         # Replace PlatformIO's flat intermediate: it spans protected sectors.
-        reset_loader.build(image.with_suffix(".elf"), image, board.image_board_id, gd32)
+        reset_loader.build(image.with_suffix(".elf"), image, board, gd32)
 
     env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", package_loader)
     def require_addressed_upload(source, target, env):
