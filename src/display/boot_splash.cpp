@@ -1,3 +1,4 @@
+#ifndef OPENOSC_RESET_LOADER
 #include "openosc/display/boot_splash.hpp"
 #include "openosc/display/boot_credits.hpp"
 #include "openosc/display/display.hpp"
@@ -76,3 +77,4 @@ void draw(uint16_t *frame) {
     __DSB();
 }
 } // namespace openosc::boot_splash
+#endif

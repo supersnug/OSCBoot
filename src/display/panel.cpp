@@ -42,7 +42,11 @@ bool Display::initialize(bool bootLogo) {
     if (!configure(FrameAddress)) return false;
     LTDC_Layer2->CR = 0;
     if (bootLogo) {
+#ifdef OPENOSC_RESET_LOADER
+        this->bootLogo();
+#else
         boot_splash::draw(reinterpret_cast<uint16_t*>(FrameAddress));
+#endif
     } else clear();
     present(); PowerControl::backlight(true);
     return true;

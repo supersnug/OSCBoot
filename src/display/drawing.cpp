@@ -19,8 +19,9 @@ void Display::rectangle(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t
     for (unsigned row = y; row < y + h; ++row)
         for (unsigned col = x; col < x + w; ++col) pixels()[row * Width + col] = color;
 }
-void Display::text(unsigned x, unsigned y, const char* message, uint16_t color) {
-    for (; *message && x < Width; ++message, x += 6) {
+void Display::text(unsigned x, unsigned y, const char* message, uint16_t color, unsigned scale) {
+    if (!scale || scale > Height || y >= Height) return;
+    for (; *message && x < Width; ++message, x += 6 * scale) {
         char ch = *message;
 #ifndef OPENOSC_RESET_LOADER
         if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
@@ -29,9 +30,13 @@ void Display::text(unsigned x, unsigned y, const char* message, uint16_t color) 
         while (font::Alphabet[glyph] && font::Alphabet[glyph] != ch) ++glyph;
         if (!font::Alphabet[glyph]) continue;
         for (unsigned col = 0; col < 5; ++col)
-            for (unsigned row = 0; row < 7; ++row)
-                if ((font::Glyphs[glyph][col] & (1U << row)) && x + col < Width && y + row < Height)
+            for (unsigned row = 0; row < 7; ++row) {
+                if (!(font::Glyphs[glyph][col] & (1U << row))) continue;
+                if (scale > 1)
+                    rectangle(x + col * scale, y + row * scale, scale, scale, color);
+                else if (x + col < Width && y + row < Height)
                     pixels()[(y + row) * Width + x + col] = color;
+            }
     }
 }
 void Display::number(unsigned x, unsigned y, uint32_t value, unsigned digits, unsigned base, uint16_t color) {

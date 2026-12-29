@@ -114,10 +114,7 @@ void RecoveryController::perform() {
             Watchdog::expect(LongOperationMs);
             views_.message("WRITING BOOTLOADER", "KEEP POWER CONNECTED");
             if (const char* error = loader::install()) {
-                screen_.clear();
-                screen_.text(8, 16, "SWD RECOVERY NEEDED", Display::Red);
-                screen_.text(8, 48, error);
-                screen_.present();
+                screen_.swdRecoveryNeeded(error);
                 for (;;) { Watchdog::heartbeat(); Board::service(); }
             }
             SystemReset::now();

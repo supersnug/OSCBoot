@@ -1,4 +1,4 @@
-# OSCBoot 0.1.0 (pre-release)
+# OSCBoot 0.1.1 (pre-release)
 
 OSCBoot starts the OpenOSC Application on a ZT-706S. Hold **F1 or F2** during reset to open its recovery menu. This pre-release is based on **OpenOSC Recovery v0.24.7**. The two version numbers identify different projects.
 
@@ -8,7 +8,7 @@ OSCBoot starts the OpenOSC Application on a ZT-706S. Hold **F1 or F2** during re
 | Install an OpenOSC Application or update OSCBoot itself | [Update from the device](Updating.md) |
 | Identify a rejected file, blank display or SWD error | [Troubleshooting](Troubleshooting.md) |
 
-[Download OSCBoot 0.1.0](https://github.com/Sarulean/OSCBoot/releases/tag/v0.1.0). Choose **STM32H7B0** for the original MCU or **GD32H737** for the replacement. Both images have build and simulated-flash test coverage; neither has been flashed or tested on hardware for this release.
+[Download OSCBoot 0.1.1](https://github.com/Sarulean/OSCBoot/releases/tag/v0.1.1). Choose **STM32H7B0** for the original MCU or **GD32H737** for the replacement. Both images have build and simulated-flash test coverage; neither has been flashed or tested on hardware for this release.
 
 ### OpenOSC's own guides
 

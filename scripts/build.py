@@ -59,10 +59,11 @@ if image_kind == "application":
     env.AddPostAction("$BUILD_DIR/${PROGNAME}.elf", check_libc)
 
 generated = Path(env.subst("$BUILD_DIR")) / "generated"
-try:
-    boot_splash.generate(root, generated / "boot_splash_images.hpp", image_kind == "application")
-except (OSError, ValueError) as error:
-    sys.exit(f"Boot splash: {error}")
+if image_kind != "bootloader":
+    try:
+        boot_splash.generate(root, generated / "boot_splash_images.hpp", image_kind == "application")
+    except (OSError, ValueError) as error:
+        sys.exit(f"Boot splash: {error}")
 env.Append(CPPPATH=[str(generated)])
 env.Append(CPPDEFINES=[("OPENOSC_BOARD", board.model)])
 include_dirs = [

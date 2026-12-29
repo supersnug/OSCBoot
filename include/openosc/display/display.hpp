@@ -14,7 +14,11 @@ public:
     static bool takeBootFrame();
     void clear(uint16_t color = Background);
     void rectangle(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t color);
-    void text(unsigned x, unsigned y, const char* text, uint16_t color = White);
+    void text(unsigned x, unsigned y, const char* text, uint16_t color = White, unsigned scale = 1);
+#ifdef OPENOSC_RESET_LOADER
+    void bootLogo();
+    void swdRecoveryNeeded(const char* detail);
+#endif
     void number(unsigned x, unsigned y, uint32_t value, unsigned digits = 0,
                 unsigned base = 10, uint16_t color = White);
     void progress(const char* stage, uint32_t done, uint32_t total);
