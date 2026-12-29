@@ -106,7 +106,7 @@ void RecoveryScreens::backupResult(uint32_t crc) {
 }
 void RecoveryScreens::calibration(unsigned channel, bool hex) {
     CalibrationRecord record;
-    CalibrationData decoded; // The application's decoder, always Auto here (no settings in Recovery).
+    CalibrationData decoded;
     const bool valid = record.load(decoded);
     frame("FACTORY CALIBRATION (READ ONLY)", "L/R=CHANNEL  MENU=HEX/DEC  F4=BACK");
     screen_.text(8, 32, "CH:"); screen_.number(32, 32, channel + 1);

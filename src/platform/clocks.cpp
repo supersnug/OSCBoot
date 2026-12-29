@@ -2,6 +2,9 @@
 #include "openosc/platform/clocks.hpp"
 namespace openosc {
 namespace {
+constexpr uint32_t BootPllM = 5, BootPllN = 80, BootPllP = 2;
+constexpr uint32_t BootCoreHz = HSE_VALUE / BootPllM * BootPllN / BootPllP;
+static_assert(HSE_VALUE == 25000000U && BootCoreHz == 200000000U);
 // PLL3 (USB 48 MHz, LCD 20 MHz). DS13196: the wide VCO (128..560 MHz) is characterised for a
 // 2..16 MHz reference; HSE/5 = 5 MHz sits in RGE2 (4..8 MHz).
 struct Pll3Plan { uint32_t m, n, q, r; };
@@ -29,8 +32,7 @@ bool ClockControl::configure(bool keepBootDisplay) {
     oscillator.HSI48State = RCC_HSI48_ON;
     oscillator.PLL.PLLState = RCC_PLL_NONE;
     if (HAL_RCC_OscConfig(&oscillator) != HAL_OK) return false;
-    if (!selectPerformance(0)) return false;
-    return true;
+    return configureCoreClock();
 }
 bool ClockControl::configureDisplayClock() {
     RCC_PeriphCLKInitTypeDef peripheral{};
@@ -44,19 +46,9 @@ bool ClockControl::configureDisplayClock() {
     peripheral.UsbClockSelection = RCC_USBCLKSOURCE_PLL3;
     return HAL_RCCEx_PeriphCLKConfig(&peripheral) == HAL_OK;
 }
-uint32_t ClockControl::activeMode() {
-    if (__HAL_RCC_GET_SYSCLK_SOURCE() != RCC_SYSCLKSOURCE_STATUS_PLLCLK) return RunModeCount;
-    for (uint32_t mode = 0; mode < RunModeCount; ++mode)
-        if (RunModes[mode].coreHz == SystemCoreClock) return mode;
-    return RunModeCount;
-}
-bool ClockControl::selectPerformance(uint32_t mode) {
-    if (mode >= RunModeCount) return false;
-    const auto &profile = RunModes[mode];
-    const uint32_t target = profile.coreHz;
-    if (SystemCoreClock == target && __HAL_RCC_GET_SYSCLK_SOURCE()==RCC_SYSCLKSOURCE_STATUS_PLLCLK)
+bool ClockControl::configureCoreClock() {
+    if (SystemCoreClock == BootCoreHz && __HAL_RCC_GET_SYSCLK_SOURCE()==RCC_SYSCLKSOURCE_STATUS_PLLCLK)
         return true;
-    ++changes_; // Whatever follows (the target, HSI after a failure): activeMode() is read again.
     RCC_ClkInitTypeDef bus{};
     bus.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1
         | RCC_CLOCKTYPE_PCLK2 | RCC_CLOCKTYPE_D1PCLK1 | RCC_CLOCKTYPE_D3PCLK1;
@@ -71,18 +63,16 @@ bool ClockControl::selectPerformance(uint32_t mode) {
     RCC_OscInitTypeDef oscillator{};
     oscillator.PLL.PLLState = RCC_PLL_ON;
     oscillator.PLL.PLLSource = RCC_PLLSOURCE_HSE;
-    oscillator.PLL.PLLM = 5;
-    oscillator.PLL.PLLN = profile.pllN;
-    oscillator.PLL.PLLP = 2;
+    oscillator.PLL.PLLM = BootPllM;
+    oscillator.PLL.PLLN = BootPllN;
+    oscillator.PLL.PLLP = BootPllP;
     oscillator.PLL.PLLQ = 8;
     oscillator.PLL.PLLR = 2;
     oscillator.PLL.PLLRGE = RCC_PLL1VCIRANGE_2;
     oscillator.PLL.PLLVCOSEL = RCC_PLL1VCOWIDE;
     if (HAL_RCC_OscConfig(&oscillator) != HAL_OK) return false;
     bus.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
-    // The profile's wait states (RunMode::flashLatency; FLASH_LATENCY_n == n).
-    static_assert(FLASH_LATENCY_5 == 5 && FLASH_LATENCY_7 == 7 && FLASH_LATENCY_8 == 8, "FLASH_LATENCY_n is n");
-    if (HAL_RCC_ClockConfig(&bus, profile.flashLatency) != HAL_OK) return false;
-    return SystemCoreClock == target;
+    if (HAL_RCC_ClockConfig(&bus, FLASH_LATENCY_5) != HAL_OK) return false;
+    return SystemCoreClock == BootCoreHz;
 }
 }

@@ -75,18 +75,12 @@ constexpr uint32_t ReferenceDivider = 5, Reference = Hxtal / ReferenceDivider;
 static_assert(Hxtal == 25000000u, "ZT703S/ZT706S: 25 MHz crystal (HSE_VALUE)");
 static_assert(Hxtal % ReferenceDivider == 0 && Reference >= 4000000u && Reference <= 8000000u, "PLL reference in PLLxRNG 4-8 MHz");
 
-// CK_PLL0P = CK_SYS. Both capture timers run at CK_AHB = CK_SYS / 2.
+// CK_PLL0P = CK_SYS. AHB runs at half SYS, and APB at half AHB.
 constexpr uint32_t AhbHalf = 8; // RCU_CFG0.AHBPSC = 1000
-constexpr bool validClockPlans() {
-    for (const auto &mode : RunModes) {
-        const uint64_t vco = uint64_t(Reference) * mode.pllN;
-        if (vco != mode.coreHz || vco < VcoMinimum || vco > VcoMaximum || vco > SysMaximum ||
-            mode.timerHz() != mode.coreHz / 2 || mode.timerHz() > AhbMaximum ||
-            mode.timerHz() / 2 > Apb1Maximum || mode.timerHz() / 2 > Apb2Maximum) return false;
-    }
-    return true;
-}
-static_assert(validClockPlans(), "Check PLL0, AHB and APB clock limits");
+constexpr uint32_t BootPllN = 80, BootCoreHz = Reference * BootPllN;
+static_assert(BootCoreHz == 400000000u && BootCoreHz >= VcoMinimum && BootCoreHz <= VcoMaximum);
+static_assert(BootCoreHz <= SysMaximum && BootCoreHz / 2 <= AhbMaximum &&
+              BootCoreHz / 4 <= Apb1Maximum && BootCoreHz / 4 <= Apb2Maximum);
 
 Register &sramCfg1() { return *reinterpret_cast<Register *>(0x58000468u); }
 constexpr uint32_t TcmWaitState = 1u; // Required above 350 MHz, datasheet table 4-6.
@@ -214,11 +208,11 @@ void pllDividers(unsigned pll, uint32_t n, uint32_t p, uint32_t q, uint32_t r, u
     auto &add = rcu(Rcu::PllAddCtl);
     add = (add & ~(mask(Rcu::qShift(pll), 7) | Rcu::outputsOf(pll))) | place(q - 1, Rcu::qShift(pll), 7) | outputs;
 }
-bool pll0Running(const RunMode &plan) {
+bool pll0Running() {
     const uint32_t value = rcu(Rcu::Pll0);
     return (rcu(Rcu::Ctl) & Rcu::pllStable(0)) && (rcu(Rcu::PllAddCtl) & Rcu::pOn(0)) &&
            field(rcu(Rcu::PllAll), Rcu::PllSourceShift, 2) == Rcu::SourceHxtal && field(value, 0, 6) == ReferenceDivider &&
-           field(value, 6, 9) + 1 == plan.pllN && field(value, 16, 7) == 0 && !(rcu(Rcu::Pll0Fra) & Rcu::FractionOn);
+           field(value, 6, 9) + 1 == BootPllN && field(value, 16, 7) == 0 && !(rcu(Rcu::Pll0Fra) & Rcu::FractionOn);
 }
 bool supplyFromLdo() {
     rcu(Rcu::Apb4En) |= Rcu::PmuEn;
@@ -337,7 +331,7 @@ bool ClockControl::configure(bool keepBootDisplay) {
     rcu(Rcu::AddCtl0) |= Rcu::Irc48mEn;
     if (!waitUntil([] { return (rcu(Rcu::AddCtl0) & Rcu::Irc48mStable) != 0; }, 10, true)) return false;
     kernelClocks();
-    if (!selectPerformance(0)) return false;
+    if (!configureCoreClock()) return false;
     const auto tree = gd32h737::ClockTree::read();
     using gd32h737::Clocks;
     if (Clocks::spi3() != tree.apb2 || Clocks::usart(2) != tree.apb1 ||
@@ -380,37 +374,32 @@ bool gd32h737::Clocks::configureUsb() {
                Rcu::Usbhs0SoftwareSelect;
     return usbhs0On48MHz();
 }
-uint32_t ClockControl::activeMode() {
-    if (field(rcu(Rcu::Cfg0), Rcu::ScssShift, 2) != Rcu::ScsPll0P) return RunModeCount;
+static bool bootClockActive() {
+    if (field(rcu(Rcu::Cfg0), Rcu::ScssShift, 2) != Rcu::ScsPll0P) return false;
     const auto tree = gd32h737::ClockTree::read();
     if (tree.ahb != tree.sys / 2 || tree.timerApb1 != tree.ahb || tree.timerApb2 != tree.ahb ||
         tree.apb1 != tree.ahb / 2 || tree.apb2 != tree.apb1 || tree.apb3 != tree.apb1 || tree.apb4 != tree.apb1 ||
-        !(sramCfg1() & TcmWaitState)) return RunModeCount;
-    for (uint32_t mode = 0; mode < RunModeCount; ++mode)
-        if (RunModes[mode].coreHz == tree.sys && pll0Running(RunModes[mode])) return mode;
-    return RunModeCount;
+        !(sramCfg1() & TcmWaitState)) return false;
+    return tree.sys == BootCoreHz && pll0Running();
 }
 // USBHS0 (PLL1Q), TLI (PLL2), CK_PER and CK_48M are independent of PLL0.
-bool ClockControl::selectPerformance(uint32_t mode) {
-    if (mode >= RunModeCount) return false;
+bool ClockControl::configureCoreClock() {
     __HAL_RCC_SYSCFG_CLK_ENABLE();
-    const auto &plan = RunModes[mode];
-    if (activeMode() == mode) {
-        if (SystemCoreClock != RunModes[mode].coreHz) publish();
+    if (bootClockActive()) {
+        if (SystemCoreClock != BootCoreHz) publish();
         return true;
     }
-    ++changes_; // Whatever follows (the target, CK_IRC64MDIV after a failure): activeMode() is read again.
     // CK_IRC64MDIV first, under the prescalers in force; the profile's prescalers then hold there too.
     bool ok = irc64mOn() && selectSystemClock(Rcu::ScsIrc64mDiv);
     if (ok) {
         ok = busPrescalers() && hxtalOn(false) && pllOff(0) && pllInput(0);
     }
     if (ok) {
-        pllDividers(0, plan.pllN, 1, 2, 2, Rcu::pOn(0));
+        pllDividers(0, BootPllN, 1, 2, 2, Rcu::pOn(0));
         ok = pllOn(0) && selectSystemClock(Rcu::ScsPll0P);
     }
     publish();
-    return ok && SystemCoreClock == RunModes[mode].coreHz && activeMode() == mode;
+    return ok && SystemCoreClock == BootCoreHz && bootClockActive();
 }
 } // namespace openosc
 

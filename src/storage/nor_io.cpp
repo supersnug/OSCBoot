@@ -1,6 +1,5 @@
 #include "openosc/storage/nor_flash.hpp"
 #include "openosc/platform/board.hpp"
-#include "openosc/platform/cooperative_service.hpp"
 #include <cstring>
 
 namespace openosc {
@@ -18,7 +17,6 @@ bool NorFlash::ready(uint32_t timeoutMs) {
         if (!readStatus(status)) return false;
         if (!(status & 1)) return true;
         Board::service();
-        CooperativeService::poll(Board::milliseconds());
     } while (Board::milliseconds() - start < timeoutMs);
     return fail("NOR BUSY TIMEOUT");
 }

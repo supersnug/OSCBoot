@@ -7,7 +7,7 @@
 #include "openosc/recovery/controller.hpp"
 #include "openosc/update/crc32.hpp"
 
-// This Recovery acts on the application's install request (RecoveryRequest::installSupported looks for it).
+// The OpenOSC Application looks for this marker before posting an install request.
 extern "C" __attribute__((section(".bootstrap.install_request"), used))
 const uint32_t openosc_recovery_install_marker[4] = {
     openosc::RecoveryRequest::InstallMarker[0], openosc::RecoveryRequest::InstallMarker[1],
