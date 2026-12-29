@@ -16,7 +16,7 @@ void RecoveryScreens::frame(const char* title, const char* footer) {
 }
 void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, const char* status, bool updateFolderError) {
     frame("", "UP/DOWN  MENU=OK  F4=BACK");
-    screen_.text(8, 3, "OSCBoot " OSCBOOT_VERSION " (pre-release)", Display::Cyan);
+    screen_.text(8, 3, "OSCBoot " OSCBOOT_VERSION, Display::Cyan);
     screen_.text(8, 14, "Based on OpenOSC Recovery v" OPENOSC_VERSION);
     // The order the recovery guides give; FORMAT EXTERNAL DISK, which loses every file, set apart in red.
     for (unsigned i = 0; i < RecoveryItemCount; ++i) {
