@@ -1,4 +1,4 @@
-# OpenOSC
+# OSCBoot
 
 This wiki covers **OSCBoot 0.2.0 (pre-release)**.
 
