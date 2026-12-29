@@ -1,7 +1,6 @@
 #include "openosc/update/loader_update.hpp"
 #include "openosc/update/crc32.hpp"
 #include "openosc/update/internal_flash.hpp"
-#include "openosc/platform/watchdog.hpp"
 #include "ff.h"
 #include <algorithm>
 #include <cstring>
@@ -21,7 +20,7 @@ bool exact(FIL& file, void* destination, unsigned size) {
 bool validSize(uint32_t size, uint32_t capacity) {
     return size >= 16 && size <= capacity && size % layout::ProgramBytes == 0;
 }
-const char* readImage(FIL& file) {
+const char* readImage(FIL& file, Display& screen) {
     if (!exact(file, &header, sizeof header) || std::memcmp(header.magic, "ZT706BL1", 8) ||
         Crc32::compute(&header, offsetof(Header, headerCrc)) != header.headerCrc)
         return "INVALID BOOTLOADER HEADER";
@@ -35,10 +34,10 @@ const char* readImage(FIL& file) {
     if (header.bodyBytes < VectorBytes) return "MISSING APPLICATION RETURN ENTRY";
 #endif
     for (unsigned offset = 0; offset < total;) {
+        screen.progress("CHECKING FILE", offset, total);
         const unsigned count = total - offset < 4096 ? total - offset : 4096;
         if (!exact(file, image + offset, count)) return "BOOTLOADER READ FAILED";
         offset += count;
-        Watchdog::progress();
     }
     if (Crc32::compute(image, header.resetBytes) != header.resetCrc ||
         Crc32::compute(image + header.resetBytes, header.bodyBytes) != header.bodyCrc)
@@ -54,26 +53,42 @@ const char* readImage(FIL& file) {
     if (vector[0] != 0x2001ff00 || !(vector[1] & 1) ||
         !within(vector[1] & ~1U, 2, layout::LoaderBase, bootSize))
         return "INVALID BOOTLOADER VECTORS";
+    screen.progress("CHECKING FILE", total, total);
     return nullptr;
 }
-bool writePart(InternalFlash& flash, uint32_t base, const uint8_t* bytes, uint32_t size) {
+bool writePart(InternalFlash& flash, uint32_t base, const uint8_t* bytes, uint32_t size,
+               Display& screen, uint32_t& written) {
     for (uint32_t offset = 0; offset < size; offset += layout::SectorBytes) {
         const uint32_t address = base + offset;
         if (address != ResetBase && !flash.eraseSector(address)) return false;
         const uint32_t count = size - offset < layout::SectorBytes ? size - offset : layout::SectorBytes;
         const uint32_t skip = address == ResetBase ? layout::ProgramBytes : 0;
         if (count > skip && !flash.program(address + skip, bytes + offset + skip, count - skip)) return false;
-        Watchdog::progress();
+        written += count - skip;
+        screen.progress("WRITING BOOTLOADER", written, header.resetBytes + header.bodyBytes - layout::ProgramBytes);
     }
     return true;
 }
-bool readbackMatches(const uint8_t* resetPrefix) {
+bool readbackMatches(const uint8_t* resetPrefix, Display& screen, uint32_t& verified) {
     const auto* reset = reinterpret_cast<const uint8_t*>(ResetBase);
     Crc32 resetCrc;
     resetCrc.update(resetPrefix, layout::ProgramBytes);
-    resetCrc.update(reset + layout::ProgramBytes, header.resetBytes - layout::ProgramBytes);
-    return resetCrc.value() == header.resetCrc &&
-           Crc32::compute(reinterpret_cast<const void*>(BodyBase), header.bodyBytes) == header.bodyCrc;
+    verified += layout::ProgramBytes;
+    const uint32_t total = 2 * (header.resetBytes + header.bodyBytes);
+    auto check = [&](Crc32& crc, const uint8_t* data, uint32_t size, uint32_t expected) {
+        while (size) {
+            screen.progress("VERIFYING FLASH", verified, total);
+            const auto count = std::min(size, uint32_t{4096});
+            crc.update(data, count);
+            data += count;
+            size -= count;
+            verified += count;
+        }
+        return crc.value() == expected;
+    };
+    Crc32 bodyCrc;
+    return check(resetCrc, reset + layout::ProgramBytes, header.resetBytes - layout::ProgramBytes, header.resetCrc)
+        && check(bodyCrc, reinterpret_cast<const uint8_t*>(BodyBase), header.bodyBytes, header.bodyCrc);
 }
 }
 
@@ -104,40 +119,43 @@ bool candidate(const char* path) {
     const char* dot = std::strrchr(path, '.');
     return dot && !strcasecmp(dot, ".obl");
 }
-const char* stage(const char* path) {
+const char* stage(const char* path, Display& screen) {
     ready = false;
     FIL file{};
     if (f_open(&file, path, FA_READ) != FR_OK) return "CANNOT OPEN BOOTLOADER";
-    const char* error = readImage(file);
+    const char* error = readImage(file, screen);
     if (f_close(&file) != FR_OK && !error) error = "CANNOT CLOSE BOOTLOADER";
     ready = !error;
     return error;
 }
-const char* install() {
+const char* install(Display& screen) {
     if (!ready) return "BOOTLOADER NOT STAGED";
     ready = false;
     InternalFlash flash(InternalFlash::Region::Loader);
     // All handlers, code, constants and source bytes are now in SRAM. Publish reset last.
     const auto* reset = reinterpret_cast<const uint8_t*>(ResetBase);
     constexpr unsigned prefix = layout::ProgramBytes;
+    uint32_t written = 0, verified = 0;
+    screen.progress("WRITING BOOTLOADER", 0, header.resetBytes + header.bodyBytes - prefix);
     const char* error = nullptr;
     if (!flash.eraseSector(ResetBase)) {
         error = flash.error();
     } else if (!std::all_of(reset, reset + prefix, [](uint8_t byte) { return byte == 0xff; })) {
         error = "BOOTLOADER ERASE VERIFY FAILED";
-    } else if (!writePart(flash, BodyBase, image + header.resetBytes, header.bodyBytes) ||
-               !writePart(flash, ResetBase, image, header.resetBytes)) {
+    } else if (!writePart(flash, BodyBase, image + header.resetBytes, header.bodyBytes, screen, written) ||
+               !writePart(flash, ResetBase, image, header.resetBytes, screen, written)) {
         error = flash.error();
     } else {
         // Verify the prospective image while the reset vector is still erased.
-        if (!readbackMatches(image))
+        if (!readbackMatches(image, screen, verified))
             error = "BOOTLOADER READBACK FAILED";
         else if (!flash.program(ResetBase, image, prefix))
             error = flash.error();
-        else if (!readbackMatches(reset))
+        else if (!readbackMatches(reset, screen, verified))
             error = "BOOTLOADER READBACK FAILED";
     }
     flash.lock();
+    if (!error) screen.progress("UPDATE VERIFIED", 1, 1);
     return error;
 }
 }

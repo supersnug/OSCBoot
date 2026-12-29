@@ -3,7 +3,6 @@
 #include "openosc/update/loader_update.hpp"
 #include "openosc/update/internal_flash.hpp"
 #include "openosc/update/crc32.hpp"
-#include "openosc/platform/watchdog.hpp"
 #include "ff.h"
 #include <sys/mman.h>
 #include <algorithm>
@@ -19,6 +18,9 @@ std::vector<uint8_t> file;
 size_t cursor, operations, failAt;
 uint32_t corruptWrite = 0;
 bool incompleteErase = false;
+const char* lastStage = "";
+uint32_t lastDone, lastTotal;
+bool sawChecking, sawWriting, sawVerifying;
 constexpr uint32_t ChipBytes = 0x3c0000;
 auto* const chip = reinterpret_cast<uint8_t*>(loader::ResetBase);
 bool injectedFailure() { return ++operations == failAt; }
@@ -35,7 +37,17 @@ extern "C" FRESULT f_read(FIL*, void* dst, UINT size, UINT* count) {
     return FR_OK;
 }
 extern "C" FRESULT f_close(FIL*) { return FR_OK; }
-void Watchdog::progress() {}
+void Display::progress(const char* stage, uint32_t done, uint32_t total) {
+    assert(total && done <= total);
+    if (!std::strcmp(stage, "CHECKING FILE") && !done) lastStage = "";
+    if (!std::strcmp(stage, lastStage)) assert(done >= lastDone && total == lastTotal);
+    if (!std::strcmp(stage, "CHECKING FILE")) sawChecking |= done > 0 && done < total;
+    if (!std::strcmp(stage, "WRITING BOOTLOADER")) sawWriting |= done > 0 && done < total;
+    if (!std::strcmp(stage, "VERIFYING FLASH")) sawVerifying |= done > total / 2 && done < total;
+    lastStage = stage;
+    lastDone = done;
+    lastTotal = total;
+}
 void InternalFlash::lock() {}
 bool InternalFlash::eraseSector(uint32_t address) {
     assert(region_ == Region::Loader && loader::writable(address, layout::SectorBytes));
@@ -57,6 +69,7 @@ bool InternalFlash::program(uint32_t address, const void* src, size_t size) {
 }
 int main(int argc, char** argv) {
     assert(argc >= 2);
+    Display screen;
     std::ifstream input(argv[1], std::ios::binary);
     const std::vector<uint8_t> original{std::istreambuf_iterator<char>(input), {}};
     assert(original.size() > sizeof(loader::Header));
@@ -66,9 +79,9 @@ int main(int argc, char** argv) {
     for (int i = 2; i < argc; ++i) {
         std::ifstream other(argv[i], std::ios::binary);
         file.assign(std::istreambuf_iterator<char>(other), {});
-        const char* error = loader::stage("file");
+        const char* error = loader::stage("file", screen);
         assert(error && !std::strcmp(error, "WRONG BOOTLOADER BOARD"));
-        assert(loader::install() && !operations);
+        assert(loader::install(screen) && !operations);
     }
     for (size_t pos : {size_t(0), size_t(8), size_t(31), original.size() - 1}) {
         file = original;
@@ -77,16 +90,18 @@ int main(int argc, char** argv) {
             const uint32_t crc = Crc32::compute(file.data(), 28);
             std::memcpy(file.data() + 28, &crc, sizeof crc);
         }
-        assert(loader::stage("file") && loader::install() && !operations);
+        assert(loader::stage("file", screen) && loader::install(screen) && !operations);
     }
     file = original;
     file.pop_back();
-    assert(loader::stage("file") && loader::install() && !operations);
+    assert(loader::stage("file", screen) && loader::install(screen) && !operations);
     file = original;
     loader::Header h;
     std::memcpy(&h, file.data(), sizeof h);
     std::memset(chip, 0x55, ChipBytes);
-    assert(!loader::stage("file") && !loader::install());
+    assert(!loader::stage("file", screen) && !loader::install(screen));
+    assert(sawChecking && sawWriting && sawVerifying);
+    assert(!std::strcmp(lastStage, "UPDATE VERIFIED") && lastDone == lastTotal);
     assert(!std::memcmp(chip, original.data() + sizeof h, h.resetBytes));
     assert(!std::memcmp(chip + (loader::BodyBase - loader::ResetBase),
                         original.data() + sizeof h + h.resetBytes, h.bodyBytes));
@@ -116,16 +131,17 @@ int main(int argc, char** argv) {
     }
     incompleteErase = true;
     operations = 0;
-    assert(!loader::stage("file"));
-    const char* eraseError = loader::install();
+    assert(!loader::stage("file", screen));
+    const char* eraseError = loader::install(screen);
     assert(eraseError && !std::strcmp(eraseError, "BOOTLOADER ERASE VERIFY FAILED") && operations == 1);
     incompleteErase = false;
     for (const auto address : {loader::BodyBase, loader::ResetBase + layout::ProgramBytes, loader::ResetBase}) {
         corruptWrite = address;
         std::memset(chip, 0x55, ChipBytes);
-        assert(!loader::stage("file"));
-        const char* error = loader::install();
+        assert(!loader::stage("file", screen));
+        const char* error = loader::install(screen);
         assert(error && !std::strcmp(error, "BOOTLOADER READBACK FAILED"));
+        assert(!std::strcmp(lastStage, "VERIFYING FLASH") && lastDone < lastTotal);
         if (address != loader::ResetBase)
             assert(std::all_of(chip, chip + layout::ProgramBytes, [](uint8_t b) { return b == 0xff; }));
         assert(!loader::installedIntact());
@@ -134,8 +150,8 @@ int main(int argc, char** argv) {
     for (failAt = 1; failAt <= steps; ++failAt) {
         operations = 0;
         std::memset(chip, 0x55, ChipBytes);
-        assert(!loader::stage("file") && loader::install());
-        assert(operations == failAt && loader::install());
+        assert(!loader::stage("file", screen) && loader::install(screen));
+        assert(operations == failAt && loader::install(screen));
         // Failure before the first erase leaves the old reset vector; all other
         // simulated failures precede publication of the new one.
         assert(chip[0] == (failAt == 1 ? 0x55 : 0xff));

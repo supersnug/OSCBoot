@@ -1,5 +1,6 @@
 #pragma once
 #include "openosc/update/layout.hpp"
+#include "openosc/display/display.hpp"
 #include <cstddef>
 #include <cstdint>
 
@@ -28,6 +29,6 @@ struct Header {
 static_assert(sizeof(Header) == 32);
 bool candidate(const char* path);
 bool installedIntact();
-const char* stage(const char* path);
-const char* install();
+const char* stage(const char* path, Display& screen);
+const char* install(Display& screen);
 }

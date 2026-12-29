@@ -5,7 +5,7 @@ Hold **F1 or F2** at reset. Copy the image to `/openosc/UPDATE` on the USB disk 
 | File | What it changes |
 |---|---|
 | Board-matched `.OSC` or board-tagged OpenOSC Application `.BIN` | Installs and verifies the Application at its linked address, then starts it. Later boots use the installed copy. |
-| Board-matched OSCBoot `.obl` | Replaces OSCBoot itself after a separate **REPLACE BOOTLOADER?** confirmation. Keep power connected until reset. |
+| Board-matched OSCBoot `.obl` | Replaces OSCBoot itself after a separate **REPLACE BOOTLOADER?** confirmation. Do not power off before it restarts. |
 | `.hex` or address-suffixed OSCBoot `.bin` | SWD programmer inputs for [first installation or repair](Installation.md). Do not select these as Application updates. |
 
 An interrupted Application write leaves OSCBoot available for another attempt. An interrupted **bootloader** write can require SWD even if the display stays blank. Keep the correct HEX and SWD backup before starting a self-update.

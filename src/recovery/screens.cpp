@@ -67,6 +67,18 @@ void RecoveryScreens::confirm(const char* title, const char* detail, bool yes,
     choices(yes, "CANCEL", "CONFIRM");
     screen_.present();
 }
+void RecoveryScreens::bootloaderConfirm(const char* filename, bool yes) {
+    frame("REPLACE BOOTLOADER?", ConfirmKeys);
+    screen_.text(8, 40, filename);
+    screen_.text(8, 64, "POWER LOSS MAY REQUIRE SWD");
+    choices(yes, "CANCEL", "CONFIRM");
+    screen_.present();
+}
+void RecoveryScreens::bootloaderProgress(const char* filename, const char* footer) {
+    frame("UPDATE BOOTLOADER", footer);
+    screen_.text(8, 40, filename);
+    screen_.present();
+}
 void RecoveryScreens::deleteUpdate(const char* filename, bool yes) {
     frame("FIRMWARE INSTALLED", "F2=KEEP  F3=DELETE  MENU=OK");
     screen_.text(8, 40, "DELETE UPDATE FILE?");

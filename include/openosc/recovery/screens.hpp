@@ -10,6 +10,8 @@ public:
     explicit RecoveryScreens(Display& screen) : screen_(screen) {}
     void menu(unsigned selected, uint32_t jedec, uint32_t bytes, const char* status, bool updateFolderError = false);
     void files(const ImageCatalog& catalog, unsigned selected);
+    void bootloaderConfirm(const char* filename, bool yes);
+    void bootloaderProgress(const char* filename, const char* footer);
     void calibration(unsigned channel, bool hex);
     // `fonts`: the package also brings a font pack (package format 2).
     void confirm(const char* title, const char* detail, bool yes,

@@ -28,7 +28,8 @@ void RecoveryController::filesKey(uint32_t key) {
         }
         if (action_ == Action::UpdateBootloader) {
             Watchdog::expect(LongOperationMs);
-            if (const char* error = loader::stage(imagePath_)) { message("LOADER REJECTED", error); return; }
+            views_.bootloaderProgress(catalog_.name(file_), "");
+            if (const char* error = loader::stage(imagePath_, screen_)) { message("LOADER REJECTED", error); return; }
         } else if (!update_.inspect(imagePath_)) { message("IMAGE REJECTED", update_.error()); return; }
         yes_ = false;
         state_ = State::Confirm;
@@ -42,7 +43,7 @@ void RecoveryController::drawConfirm() {
     }
     switch (action_) {
     case Action::UpdateBootloader:
-        views_.confirm("REPLACE BOOTLOADER?", "POWER LOSS MAY REQUIRE SWD", yes_); break;
+        views_.bootloaderConfirm(catalog_.name(file_), yes_); break;
     case Action::Update:
         views_.confirm("INSTALL FIRMWARE?", catalog_.name(file_), yes_, &update_.image(), update_.rawBinary(),
                        PackageValidator::find(update_.package(), ResourceKind::Fonts) != nullptr); break;
@@ -101,8 +102,8 @@ void RecoveryController::perform() {
             message("STORAGE ERROR", "CANNOT RELEASE UPDATE FILE"); return;
         }
         Watchdog::expect(LongOperationMs);
-        views_.message("WRITING BOOTLOADER", "KEEP POWER CONNECTED");
-        if (loader::install()) screen_.haltForSwdRecovery();
+        views_.bootloaderProgress(catalog_.name(file_), "DO NOT POWER OFF");
+        if (loader::install(screen_)) screen_.haltForSwdRecovery();
         SystemReset::now();
     }
     if (action_ == Action::Update) {
