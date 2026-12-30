@@ -8,6 +8,8 @@ OSCBoot is a custom bootloader replacement for the ZT-706S oscilloscope multimet
 
 [Download OSCBoot (ZT-706S and experimental ZT-703S)](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.1) · [OSCBoot Wiki](https://github.com/supersnug/OSCBoot/wiki) · [Browse the guides in this repository](docs/wiki/Home.md)
 
+![OSCBoot startup splash with the scope trace logo and version number, shown on v0.2.0](docs/images/oscboot-splash.png)
+
 OSCBoot is distributed under the GNU GPL v3 and is based on OpenOSC Recovery.
 
 **Reporting issues:** Report boot, SWD installation and OSCBoot self-update (`.obl`) problems [here](https://github.com/supersnug/OSCBoot/issues/new/choose). Report other Recovery issues, including installing OpenOSC Applications (`.OSC` or `.BIN`), [upstream at OpenOSC](https://github.com/bve/OpenOSC/issues/new/choose).

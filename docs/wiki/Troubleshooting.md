@@ -10,4 +10,8 @@
 | **SWD RECOVERY NEEDED**, or a blank display after an interrupted loader write | A bootloader write failed or the boot-time check found a missing or damaged loader image. [Restore the matching OSCBoot HEX via SWD](Installation.md). A damaged loader cannot always display an error. |
 | Programmer refuses a flash range | Verify its MCU support, sector geometry and existing SWD access. Stop if it requires mass erase or a security-level change. |
 
+![Blue OSCBoot error screen reading “SWD RECOVERY NEEDED”](../images/oscboot-swd-recovery.png)
+
+If you see this message, pressing a key will not open Recovery. Follow the [SWD repair instructions](Installation.md).
+
 Report boot, SWD installation and bootloader self-update (`.obl`) failures to [OSCBoot](https://github.com/Sarulean/OSCBoot/issues/new/choose). Report other Recovery issues, including Application installs (`.OSC` / board-tagged `.BIN`), USB disk, FAT and calibration, to [OpenOSC upstream](https://github.com/bve/OpenOSC/issues/new/choose). Include the scope model, MCU, version, filename and last visible message. For help with those inherited features, see [OpenOSC Recovery](https://github.com/bve/OpenOSC/wiki/Recovery).

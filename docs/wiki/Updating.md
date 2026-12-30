@@ -4,6 +4,10 @@ Hold **F1 or F2** at reset. On **0.3.x**, copy Application `.OSC` or `.BIN` file
 
 **Installing 0.3.1 from 0.2.x?** The installed version still looks in `/openosc/UPDATE` for the `.obl`. Use **UPDATE BOOTLOADER** if available, otherwise **UPDATE FIRMWARE**. After the upgrade, use `/oscboot/UPDATE` for future `.obl` files. Existing files are not moved.
 
+![OSCBoot 0.2.2 self-update screens: select a package, confirm replacement, write, verify and restart](../images/oscboot-v0.2.2-self-update-sequence.png)
+
+This example is from **0.2.2**. The folder shown belongs to that version; the version, size and CRC on the confirmation screen describe the selected package.
+
 | File | What it changes |
 |---|---|
 | Board-matched `.OSC` or board-tagged OpenOSC Application `.BIN` | Installs and verifies the Application at its linked address. By default you can then delete the update file and choose whether to start the Application. |

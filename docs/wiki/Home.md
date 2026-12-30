@@ -2,6 +2,10 @@
 
 This wiki covers **OSCBoot 0.3.1**.
 
+![OSCBoot startup splash, shown on v0.2.0](../images/oscboot-splash.png)
+
+The version beneath the logo identifies the installed bootloader.
+
 OSCBoot starts the OpenOSC Application on the ZT-706S and, experimentally, the ZT-703S. Hold **F1 or F2** during reset to open its recovery menu. This pre-release is based on **OpenOSC Recovery v0.24.8**. The two version numbers identify different projects.
 
 | What do you want to do? | Start here |
