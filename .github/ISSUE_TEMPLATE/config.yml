@@ -7,5 +7,5 @@ contact_links:
     url: https://github.com/Sarulean/OSCBoot/wiki
     about: Find instructions for your scope model and MCU.
   - name: Report a security problem privately
-    url: https://github.com/Sarulean/OSCBoot/security/policy
-    about: Choose the private security channel for OSCBoot or upstream OpenOSC.
+    url: https://github.com/supersnug/OSCBoot/security/advisories/new
+    about: Report an OSCBoot vulnerability privately.
