@@ -3,7 +3,7 @@
 #include "openosc/board/gpio.hpp"
 
 namespace openosc::board {
-// Not yet run on hardware. See docs/ZT706S_BOOTLOADER.md.
+// Not yet run on hardware. See https://github.com/supersnug/OSCBoot/wiki/ZT-706S.
 struct Zt706s : Zt706sIdentity {
     // Active high on both boards.
     static constexpr InputPin PowerKey{{Port::A, 6}, Pull::None};
