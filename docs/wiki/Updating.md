@@ -4,9 +4,7 @@ Hold **F1 or F2** at reset. On **0.3.x**, copy Application `.OSC` or `.BIN` file
 
 **Installing 0.3.1 from 0.2.x?** The installed version still looks in `/openosc/UPDATE` for the `.obl`. Use **UPDATE BOOTLOADER** if available, otherwise **UPDATE FIRMWARE**. After the upgrade, use `/oscboot/UPDATE` for future `.obl` files. Existing files are not moved.
 
-![Bootloader self-update screens: select a package, confirm replacement, write and verify flash](../images/oscboot-v0.2.2-self-update-sequence.png)
-
-The same selection, confirmation, write and verification screens apply to **0.3.0 and 0.3.1**. The screenshot shows the older `/openosc/UPDATE` path; on 0.3.x, select your `.obl` from `/oscboot/UPDATE`.
+![Bootloader self-update: select and confirm the package, verify the write, then choose whether to delete the file and restart](../images/oscboot-self-update-sequence.png)
 
 | File | What it changes |
 |---|---|
