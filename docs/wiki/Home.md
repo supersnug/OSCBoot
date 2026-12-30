@@ -12,7 +12,7 @@ OSCBoot starts the OpenOSC Application on the ZT-706S and, experimentally, the Z
 | Install an OpenOSC Application or update OSCBoot itself | [Update from the device](Updating.md) |
 | Identify a rejected file, blank display or SWD error | [Troubleshooting](Troubleshooting.md) |
 
-[Download OSCBoot 0.3.1](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.1). Choose your scope model and MCU: **STM32H7B0** for the original MCU or **GD32H737** for the replacement. [ZT-703S support remains experimental](https://github.com/supersnug/OSCBoot/blob/v0.3.1/docs/ZT703S_BOOTLOADER.md).
+[Download OSCBoot 0.3.1](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.1). Choose your scope model and MCU: **STM32H7B0** for the original MCU or **GD32H737** for the replacement. [ZT-703S support remains experimental](https://github.com/supersnug/OSCBoot/blob/main/docs/ZT703S_BOOTLOADER.md).
 
 ### New in 0.3.0
 

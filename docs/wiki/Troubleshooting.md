@@ -8,7 +8,7 @@
 | Application installation was interrupted | Enter the bootloader menu and reinstall the complete Application file. |
 | Blue fault notice | OSCBoot recorded a processor fault or unexpected interrupt before resetting. On 0.3.x, F1 on the short notice opens a compact diagnostic log; any other key enters Recovery. In the detailed view, any key enters Recovery. Choose the initial view in **SETTINGS**. |
 | **SWD RECOVERY NEEDED**, or a blank display after an interrupted loader write | A bootloader write failed or the boot-time check found a missing or damaged loader image. [Restore the matching OSCBoot HEX via SWD](Installation.md). A damaged loader cannot always display an error. |
-| Programmer refuses a flash range | Verify its MCU support, sector geometry and existing SWD access. Stop if it requires mass erase or a security-level change. |
+| Programmer refuses a flash range | On STM32, check the read-protection level first. Level 1 requires a destructive unlock before SWD programming; follow the [backup and unlock prerequisites](Installation.md). If flash is already accessible, check the selected MCU, address and erase geometry rather than unlocking again. |
 
 ![Blue OSCBoot error screen reading “SWD RECOVERY NEEDED”](../images/oscboot-swd-recovery.png)
 
