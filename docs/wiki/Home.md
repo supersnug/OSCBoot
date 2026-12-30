@@ -1,6 +1,6 @@
 # OSCBoot
 
-This wiki covers **OSCBoot 0.2.2**.
+This wiki covers **OSCBoot 0.3.0**.
 
 OSCBoot starts the OpenOSC Application on the ZT-706S and, experimentally, the ZT-703S. Hold **F1 or F2** during reset to open its recovery menu. This pre-release is based on **OpenOSC Recovery v0.24.7**. The two version numbers identify different projects.
 
@@ -10,7 +10,13 @@ OSCBoot starts the OpenOSC Application on the ZT-706S and, experimentally, the Z
 | Install an OpenOSC Application or update OSCBoot itself | [Update from the device](Updating.md) |
 | Identify a rejected file, blank display or SWD error | [Troubleshooting](Troubleshooting.md) |
 
-[Download OSCBoot 0.2.2](https://github.com/Sarulean/OSCBoot/releases/tag/v0.2.2). Select the files for your scope model first; see the [experimental ZT-703S guide](https://github.com/Sarulean/OSCBoot/blob/v0.2.2/docs/ZT703S_BOOTLOADER.md) for its verification limits. Choose **STM32H7B0** for the original MCU or **GD32H737** for the replacement. All four builds have build and simulated-flash test coverage; none has been flashed or tested on hardware for this release.
+[Download OSCBoot 0.3.0](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.0). Choose your scope model and MCU: **STM32H7B0** for the original MCU or **GD32H737** for the replacement. OSCBoot 0.3.0 has been tested on hardware. All four builds passed simulated installer tests; [ZT-703S support remains experimental](https://github.com/supersnug/OSCBoot/blob/v0.3.0/docs/ZT703S_BOOTLOADER.md).
+
+### New in 0.3.0
+
+In **SETTINGS**, choose the splash duration (off, 1, 2, 3 or 5 seconds), whether reset starts the Application or Recovery, and a short or detailed fault notice. Use the arrows to edit, **MENU** to save or **F4** to discard. The defaults are a one-second splash, Application startup and a short notice. Preferences live in `/oscboot/SETTINGS` and survive updates; formatting the external disk resets them.
+
+You can also choose whether to delete an update file or restart after installing it. See [Updating](Updating.md) for these choices and the correct `.obl` folder when upgrading from 0.2.x.
 
 ### OpenOSC's own guides
 

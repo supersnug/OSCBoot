@@ -9,6 +9,18 @@
 #include "openosc/platform/reset_record.hpp"
 
 namespace openosc {
+const BootSettings& RecoveryController::loadBootSettings() {
+    norReady_ = nor_.initialize();
+    storageReady_ = norReady_ && disk_.initialize();
+    if (storageReady_) {
+        disk_.protect();
+        if (fs_.mount(false)) {
+            prefs_.load();
+            fs_.unmount();
+        }
+    }
+    return prefs_;
+}
 [[noreturn]] void RecoveryController::run(bool faulted) {
     if (faulted) {
         const char* reason = "PROCESSOR FAULT";
@@ -21,21 +33,23 @@ namespace openosc {
                           static_cast<unsigned long>(boot_diagnostics.lastPc));
             reason = detail_;
         }
-        screen_.bootError(reason, "PRESS ANY KEY TO CONTINUE");
-        while (!Keypad::pressed()) {
+        bool detailed = prefs_.detailedFault;
+        if (detailed) views_.faultDetails(reason);
+        else screen_.bootError(reason, "PRESS ANY KEY TO CONTINUE");
+        for (;;) {
+            const auto key = Keypad::pressed();
+            if (!detailed && (key & Keypad::F1)) {
+                detailed = true;
+                views_.faultDetails(reason);
+            } else if (key) break;
             Watchdog::heartbeat();
             Board::delay(1);
         }
     }
     views_.menu(selected_, 0, 0, "INITIALIZING STORAGE...");
     Watchdog::heartbeat();
-    norReady_ = nor_.initialize();
-    storageReady_ = norReady_ && disk_.initialize();
     Watchdog::progress();
-    if (storageReady_) {
-        disk_.protect();
-        if (!faulted) fatCheck_.inspectForStartup();
-    }
+    if (storageReady_ && !faulted) fatCheck_.inspectForStartup();
     if (!installName_[0]) {
         if (storageReady_) {
             updateFolderError_ = true;
@@ -56,7 +70,7 @@ namespace openosc {
         boot_diagnostics.action = uint32_t(state_) | (uint32_t(action_) << 8);
     }
 }
-// The SCPI install request verifies and starts the image without prompts and keeps the source file.
+// The SCPI install request verifies and starts the image without prompts. Ask means keep here.
 // Any failure leaves its message and the installed application as the installer left it; MENU opens
 // the main menu. The request was taken before anything else, so a reset here never repeats it.
 void RecoveryController::installRequested() {
@@ -65,9 +79,10 @@ void RecoveryController::installRequested() {
     std::snprintf(imagePath_, sizeof imagePath_, "%s/%s", storage::Layout::Update, installName_);
     installName_[0] = 0;
     if (!plain) { message("IMAGE REJECTED", "INVALID FILE NAME"); return; }
-    if (!openUpdateVolume()) return;
+    if (!openBranch(storage::Layout::Update)) return;
     if (!update_.inspect(imagePath_)) { message("IMAGE REJECTED", update_.error()); return; }
     if (!installImage()) return;
+    if (prefs_.afterUpdate[FirmwareDelete] == UpdateChoice::Always) deleteUpdate();
     action_ = Action::Launch;
     perform();
 }
@@ -91,11 +106,16 @@ void RecoveryController::showMain() {
 void RecoveryController::prepareUpdateFolder() {
     const auto& report = fatCheck_.report();
     if (disk_.readOnly() || report.needsExplicitRepair()) { updateFolderError_ = true; return; }
-    const auto volume = RecoveryVolume::open(fs_, storageReady_, storage::Layout::Update, report);
-    updateFolderError_ = volume.status != RecoveryVolume::Status::Ready;
+    updateFolderError_ = false;
+    const char* branches[] = {storage::Layout::Update, storage::Layout::BootUpdate, storage::Layout::BootSettings};
+    for (auto branch : branches) {
+        if (RecoveryVolume::open(fs_, storageReady_, branch, report).status != RecoveryVolume::Status::Ready) {
+            updateFolderError_ = true;
+            break;
+        }
+    }
 }
-bool RecoveryController::openUpdateVolume() {
-    constexpr auto branch = storage::Layout::Update;
+bool RecoveryController::openBranch(const char* branch) {
     if (storageReady_) {
         Watchdog::expect(LongOperationMs);
         // The host has released the disk. Check the current FAT before permitting a local write.
@@ -106,7 +126,6 @@ bool RecoveryController::openUpdateVolume() {
     }
     const auto volume = RecoveryVolume::open(fs_, storageReady_, branch, fatCheck_.report());
     if (volume.status == RecoveryVolume::Status::Ready) {
-        updateFolderError_ = false;
         return true;
     }
     RecoveryVolume::detail(volume, branch, disk_.error(), detail_, sizeof detail_);
@@ -131,19 +150,28 @@ bool RecoveryController::releaseHost() {
 }
 void RecoveryController::begin(Action action) {
     action_ = action;
-    updated_ = false;
     if (action == Action::Calibration) {
         state_ = State::Calibration;
         views_.calibration(channel_, hex_);
         return;
     }
     if (!releaseHost()) return;
+    if (action == Action::Settings) {
+        if (!openBranch(storage::Layout::BootSettings)) return;
+        if (!prefs_.load()) { message("SETTINGS UNAVAILABLE", "CANNOT READ SAVED PREFERENCES"); return; }
+        edited_ = prefs_;
+        settingRow_ = 0;
+        state_ = State::Settings;
+        views_.settings(edited_, settingRow_);
+        return;
+    }
     if (action == Action::CheckFat) { checkFat(); return; } // The explicit check reports everything.
     if (action == Action::Update || action == Action::UpdateBootloader) {
-        if (!openUpdateVolume()) return;
-        if (!catalog_.open(action == Action::UpdateBootloader)) {
+        const bool bootloader = action == Action::UpdateBootloader;
+        if (!openBranch(bootloader ? storage::Layout::BootUpdate : storage::Layout::Update)) return;
+        if (!catalog_.open(bootloader)) {
             char detail[40];
-            std::snprintf(detail, sizeof detail, "CANNOT READ %s", storage::Layout::Update);
+            std::snprintf(detail, sizeof detail, "CANNOT READ %s", catalog_.directory());
             message("FAT ERROR", detail); return;
         }
         file_ = 0;
@@ -171,7 +199,11 @@ void RecoveryController::onKey(uint32_t key) {
     case State::FatReport: fatReportKey(key); break;
     case State::Formatting: break; // The confirmed metadata rewrite must finish before other actions.
     case State::Files: filesKey(key); break;
-    case State::Confirm: case State::DeleteUpdate: confirmKey(key); break;
+    case State::Settings: settingsKey(key); break;
+    case State::Confirm: case State::DeleteUpdate: case State::FinishUpdate: confirmKey(key); break;
+    case State::DeleteError:
+        if (key & (Keypad::Menu | Keypad::F4)) offerFinish();
+        break;
     case State::Message:
         if (key & (Keypad::Menu | Keypad::F4)) showMain();
         break;

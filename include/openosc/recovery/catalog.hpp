@@ -9,6 +9,7 @@ public:
     bool open(bool bootloader);
     bool load(unsigned page);
     bool bootloader() const { return bootloader_; }
+    const char* directory() const;
     unsigned count() const { return count_; }
     unsigned total() const { return total_; }
     unsigned page() const { return page_; }

@@ -1,13 +1,12 @@
 #pragma once
 
 namespace openosc::storage {
-// Every OpenOSC file on the SPI flash lives under /openosc (application, Recovery, formatter, host tools).
-// No file is read from or written to the volume root; nothing here falls back to it. Creating the
-// tree: storage/directories.hpp.
+// Application and bootloader each own their own directory on external flash.
 struct Layout {
     static constexpr const char *Root = "/openosc";
     static constexpr const char *Update = "/openosc/UPDATE";           // Firmware images (.OSC) for Recovery.
-    static constexpr const char *Backup = "/openosc/BACKUP";           // The manual factory boot backup.
+    static constexpr const char BootUpdate[] = "/oscboot/UPDATE";
+    static constexpr const char BootSettings[] = "/oscboot/SETTINGS";
     static constexpr const char *Settings = "/openosc/SETTINGS";
     static constexpr const char *Ui = "/openosc/UI";                   // Theme and its icons.
     static constexpr const char *Calibration = "/openosc/CALIBRATION";
@@ -19,7 +18,8 @@ struct Layout {
     struct Directory { const char *path; bool deferred; };
     static constexpr Directory Directories[] = {
         {Root, false}, {Update, false}, {Settings, false}, {Ui, false}, {Calibration, false},
-        {Backup, true}, {SettingsCopyDirectory, true}, {Screenshots, true}, {Captures, true}, {Logs, true},
+        {SettingsCopyDirectory, true}, {Screenshots, true}, {Captures, true}, {Logs, true},
+        {BootUpdate, true}, {BootSettings, true},
     };
 };
 } // namespace openosc::storage

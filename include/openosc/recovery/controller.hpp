@@ -21,19 +21,25 @@ public:
         : screen_(screen), views_(screen), nor_(nor), fs_(fs), usb_(usb),
           update_(update), fatCheck_(fatCheck), disk_(disk), formatter_(disk,fs) {}
     [[noreturn]] void run(bool faulted);
+    const BootSettings& loadBootSettings();
     // The application asked to install /openosc/UPDATE/<name> and start it: run() does that, with no key
     // pressed, instead of showing the menu; a failure stays on the message screen.
     void installOnStart(const char *name) { std::snprintf(installName_, sizeof installName_, "%s", name); }
 private:
-    enum class State { Main, Disconnect, Files, Calibration, Confirm, Message, FatReport, Formatting, DeleteUpdate };
+    enum class State { Main, Disconnect, Files, Calibration, Confirm, Message, FatReport, Formatting,
+                       DeleteUpdate, Settings, FinishUpdate, DeleteError };
     using Action = RecoveryAction;
     void onKey(uint32_t key);
     void begin(Action action);
     void perform();
     bool installImage();
-    void deleteUpdate();
-    void offerLaunch(FRESULT deleteResult = FR_OK);
+    FRESULT deleteUpdate();
+    void afterInstall();
+    void afterDelete(bool remove);
+    void offerFinish();
+    void leaveRecovery();
     void filesKey(uint32_t key);
+    void settingsKey(uint32_t key);
     void confirmKey(uint32_t key);
     void disconnectKey(uint32_t key);
     void checkFat();
@@ -47,7 +53,7 @@ private:
     void installRequested();
     void message(const char* title, const char* detail);
     bool releaseHost();
-    bool openUpdateVolume(); // False: the failure message is shown.
+    bool openBranch(const char* branch); // False: the failure message is shown.
     Display& screen_;
     RecoveryScreens views_;
     NorFlash& nor_;
@@ -58,16 +64,16 @@ private:
     BlockDevice& disk_;
     fat::Formatter formatter_;
     ImageCatalog catalog_;
+    BootSettings prefs_, edited_;
+    unsigned settingRow_ = 0;
     bool norReady_ = false, storageReady_ = false;
     bool updateFolderError_ = false;
     State state_ = State::Main;
     Action action_ = Action::Update;
     unsigned selected_ = 0, file_ = 0, channel_ = 0;
     bool yes_ = false, hex_ = true;
-    bool updated_ = false; // The start offer follows the update just installed.
-    FRESULT deleteResult_ = FR_OK;
     char detail_[64]{};       // A composed message line (views_.message keeps no copy).
-    char imagePath_[FF_MAX_LFN + 10]{};
+    char imagePath_[sizeof("/oscboot/UPDATE/") + FF_MAX_LFN]{};
     char installName_[RecoveryRequest::NameBytes]{}; // installOnStart's file, until installRequested() takes it.
 };
 }

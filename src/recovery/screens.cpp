@@ -3,6 +3,7 @@
 #include <cstdio>
 #include "openosc/calibration/record.hpp"
 #include "openosc/recovery/action.hpp"
+#include "openosc/platform/diagnostics.hpp"
 
 namespace openosc {
 namespace {
@@ -21,7 +22,7 @@ void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, co
     // The order the recovery guides give; FORMAT EXTERNAL DISK, which loses every file, set apart in red.
     for (unsigned i = 0; i < RecoveryItemCount; ++i) {
         const bool format = RecoveryItems[i].action == RecoveryAction::Format;
-        const int y = 32 + int(i) * 18 + (format ? 4 : 0);
+        const int y = 28 + int(i) * 16 + (format ? 4 : 0);
         if (format) screen_.rectangle(8, y - 3, 304, 1, Display::Red);
         if (i == selected) screen_.rectangle(8, y, 304, 16, Display::Selected);
         screen_.text(16, y + 4, RecoveryItems[i].label, format ? Display::Red : Display::White);
@@ -29,18 +30,17 @@ void RecoveryScreens::menu(unsigned selected, uint32_t jedec, uint32_t bytes, co
     screen_.text(8, 164, "NOR:"); screen_.number(38, 164, jedec, 6, 16);
     screen_.number(92, 164, bytes / (1024 * 1024)); screen_.text(110, 164, "MIB");
     screen_.text(8, 184, status);
-    if (updateFolderError) screen_.text(8, 204, "UPDATE FOLDER ERROR. RUN CHECK / REPAIR FAT.", Display::Red);
+    if (updateFolderError) screen_.text(8, 204, "FOLDER ERROR. RUN CHECK / REPAIR FAT.", Display::Red);
     else {
-        char images[48];
-        std::snprintf(images, sizeof images, "%s: OSC, BIN, OBL", storage::Layout::Update);
-        screen_.text(8, 204, images);
+        screen_.text(8, 199, "/openosc/UPDATE: OSC, BIN");
+        screen_.text(8, 211, "/oscboot/UPDATE: OBL");
     }
     screen_.present();
 }
 void RecoveryScreens::files(const ImageCatalog& catalog, unsigned selected) {
     char title[40];
     std::snprintf(title, sizeof title, "SELECT %s %s", catalog.bootloader() ? "BOOTLOADER" : "FIRMWARE",
-                  storage::Layout::Update);
+                  catalog.directory());
     frame(title, "LEFT/RIGHT=PAGE  MENU=OK  F4=BACK");
     screen_.text(8, 34, "PAGE:"); screen_.number(44, 34, catalog.page() + 1);
     screen_.text(110, 34, "FILES:"); screen_.number(152, 34, catalog.total());
@@ -50,6 +50,39 @@ void RecoveryScreens::files(const ImageCatalog& catalog, unsigned selected) {
         if (i == selected) screen_.rectangle(8, 56 + i * 28, 304, 22, Display::Selected);
         screen_.text(12, 64 + i * 28, catalog.name(i));
     }
+    screen_.present();
+}
+void RecoveryScreens::settings(const BootSettings& prefs, unsigned selected) {
+    frame("OSCBoot SETTINGS", "UP/DOWN  L/R=CHANGE  MENU=SAVE  F4=CANCEL");
+    screen_.rectangle(8, 40 + 24 * selected, 304, 18, Display::Selected);
+    screen_.text(16, 45, "SPLASH DURATION");
+    if (prefs.splashSeconds) {
+        screen_.number(172, 45, prefs.splashSeconds);
+        screen_.text(185, 45, "S");
+    } else screen_.text(172, 45, "OFF");
+    screen_.text(16, 69, "START AT");
+    screen_.text(172, 69, prefs.startInRecovery ? "RECOVERY" : "APPLICATION");
+    screen_.text(16, 93, "FAULT NOTICE");
+    screen_.text(172, 93, prefs.detailedFault ? "DETAILED" : "SHORT");
+    constexpr const char* labels[] = {"BOOT: DELETE FILE", "BOOT: RESTART", "FIRMWARE: DELETE FILE", "FIRMWARE: START APP"};
+    constexpr const char* choices[] = {"ASK", "ALWAYS", "NEVER"};
+    for (unsigned i = 0; i < UpdateOptionCount; ++i) {
+        const unsigned y = 45 + 24 * (BootSettings::FirstUpdateRow + i);
+        screen_.text(16, y, labels[i]);
+        screen_.text(172, y, choices[unsigned(prefs.afterUpdate[i])]);
+    }
+    screen_.present();
+}
+void RecoveryScreens::faultDetails(const char* reason) {
+    screen_.clear(0x03fa);
+    screen_.text(8, 18, "FAILED: PREVIOUS BOOT");
+    screen_.text(8, 42, reason);
+    screen_.text(8, 66, "SOURCE: RECOVERY");
+    screen_.text(8, 90, "PC:");   screen_.number(50, 90, boot_diagnostics.lastPc, 8, 16);
+    screen_.text(8, 104, "LR:");  screen_.number(50, 104, boot_diagnostics.lastLr, 8, 16);
+    screen_.text(8, 118, "CFSR:"); screen_.number(50, 118, boot_diagnostics.lastCfsr, 8, 16);
+    screen_.text(8, 132, "HFSR:"); screen_.number(50, 132, boot_diagnostics.lastHfsr, 8, 16);
+    screen_.text(8, 216, "PRESS ANY KEY TO ENTER RECOVERY");
     screen_.present();
 }
 void RecoveryScreens::confirm(const char* title, const char* detail, bool yes,
@@ -82,22 +115,11 @@ void RecoveryScreens::bootloaderProgress(const char* filename, const char* foote
     screen_.text(8, 40, filename);
     screen_.present();
 }
-void RecoveryScreens::deleteUpdate(const char* filename, bool yes) {
-    frame("FIRMWARE INSTALLED", "F2=KEEP  F3=DELETE  MENU=OK");
+void RecoveryScreens::deleteUpdate(const char* filename, bool bootloader, bool yes) {
+    frame(bootloader ? "BOOTLOADER INSTALLED" : "FIRMWARE INSTALLED", "F2=KEEP  F3=DELETE  MENU=OK");
     screen_.text(8, 40, "DELETE UPDATE FILE?");
     screen_.text(8, 64, filename);
     choices(yes, "KEEP", "DELETE");
-    screen_.present();
-}
-void RecoveryScreens::startApplication(const char* version, bool yes, bool updated, FRESULT deleteResult) {
-    frame(updated ? "UPDATE COMPLETE. START APPLICATION?" : "START APPLICATION?", ConfirmKeys);
-    screen_.text(8, 40, version);
-    if (updated && deleteResult != FR_OK) {
-        char detail[48];
-        std::snprintf(detail, sizeof detail, "CANNOT DELETE UPDATE FILE (FATFS %d)", int(deleteResult));
-        screen_.text(8, 64, detail, Display::Red);
-    }
-    choices(yes, "CANCEL", "CONFIRM");
     screen_.present();
 }
 void RecoveryScreens::choices(bool yes, const char* noLabel, const char* yesLabel) {

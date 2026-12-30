@@ -6,6 +6,9 @@
 #include "openosc/update/loader_update.hpp"
 
 namespace openosc {
+const char* ImageCatalog::directory() const {
+    return bootloader_ ? storage::Layout::BootUpdate : storage::Layout::Update;
+}
 bool ImageCatalog::open(bool bootloader) {
     bootloader_ = bootloader;
     return load(0);
@@ -14,7 +17,7 @@ bool ImageCatalog::load(unsigned page) {
     count_ = total_ = 0;
     page_ = page;
     DIR directory{};
-    if (f_opendir(&directory, storage::Layout::Update) != FR_OK) return false; // Only here: no root fallback.
+    if (f_opendir(&directory, this->directory()) != FR_OK) return false;
     FILINFO info{};
     FRESULT result;
     while ((result = f_readdir(&directory, &info)) == FR_OK && info.fname[0]) {
@@ -31,7 +34,7 @@ bool ImageCatalog::load(unsigned page) {
 }
 bool ImageCatalog::path(unsigned index, char* output, unsigned size) const {
     if (index >= count_) return false;
-    int length = std::snprintf(output, size, "%s/%s", storage::Layout::Update, name(index));
+    int length = std::snprintf(output, size, "%s/%s", directory(), name(index));
     return length > 0 && unsigned(length) < size;
 }
 }

@@ -31,27 +31,39 @@ int main() {
     // Recovery itself faulted last time: its menu, not an auto-start into the same fault (taken once).
     const bool faulted = ResetRecord::takeRecoveryFault(ResetRecord::retained());
     const bool menuKeyHeld = (Keypad::read() & (Keypad::F1 | Keypad::F2)) != 0;
-    const bool recoveryRequested = menuKeyHeld || request.recovery || faulted;
     UpdateOperation update(screen);
-    bool logoShown = false;
-    // Show the logo while CRC checks run. A damaged application still falls back to the menu.
-    if (!recoveryRequested) logoShown = screen.initialize(true);
-    boot_diagnostics.factoryCrc = Crc32::compute(reinterpret_cast<const void*>(layout::FactoryBase), layout::FactoryBytes);
-    if (!recoveryRequested && update.installed()) {
-        if (logoShown) screen.offerBootFrame();
-        Handoff::jump(layout::VectorBase);
-    }
-    if (!logoShown && !screen.initialize(!faulted)) {
-        boot_diagnostics.error = 2;
-        Watchdog::fatal(2);
-    }
-    boot_diagnostics.stage = 3;
     NorFlash nor;
     BlockDevice disk(nor);
     Filesystem fs(disk);
     UsbMassStorage usb(disk);
     FatCheckOperation fatCheck(disk, screen);
     RecoveryController controller(screen, nor, fs, usb, update, fatCheck, disk);
+    const auto& prefs = controller.loadBootSettings();
+    const bool recoveryRequested = menuKeyHeld || request.recovery || faulted || prefs.startInRecovery;
+    bool logoShown = false;
+    // Show the logo while CRC checks run. A damaged application still falls back to the menu.
+    if (!recoveryRequested && prefs.splashSeconds) logoShown = screen.initialize(true);
+    const uint32_t splashStart = Board::milliseconds();
+    boot_diagnostics.factoryCrc = Crc32::compute(reinterpret_cast<const void*>(layout::FactoryBase), layout::FactoryBytes);
+    if (!recoveryRequested && update.installed() && nor.restoreLegacyAddressing()) {
+        if (logoShown) {
+            const uint32_t duration = prefs.splashSeconds * 1000U;
+            // Bound each wait: the longest preference exceeds the watchdog's stall window.
+            for (uint32_t elapsed = Board::milliseconds() - splashStart; elapsed < duration;
+                 elapsed = Board::milliseconds() - splashStart) {
+                Watchdog::progress();
+                const uint32_t remaining = duration - elapsed;
+                Board::delay(remaining < 100 ? remaining : 100);
+            }
+            screen.offerBootFrame();
+        }
+        Handoff::jump(layout::VectorBase);
+    }
+    if (!logoShown && !screen.initialize()) {
+        boot_diagnostics.error = 2;
+        Watchdog::fatal(2);
+    }
+    boot_diagnostics.stage = 3;
     if (request.install && !menuKeyHeld && !faulted) controller.installOnStart(request.name);
     controller.run(faulted);
 }

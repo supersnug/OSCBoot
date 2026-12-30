@@ -3,7 +3,7 @@
 - [SWD installation](Installation.md)
 - [Application and bootloader updates](Updating.md)
 - [Troubleshooting](Troubleshooting.md)
-- [Download 0.2.2](https://github.com/Sarulean/OSCBoot/releases/tag/v0.2.2)
+- [Download 0.3.0](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.0)
 
 **OpenOSC documentation**
 

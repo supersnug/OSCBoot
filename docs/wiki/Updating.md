@@ -1,14 +1,18 @@
 # Update from the device
 
-Hold **F1 or F2** at reset. Copy the image to `/openosc/UPDATE` on the USB disk and safely eject it on the computer. Choose **UPDATE FIRMWARE** for Application `.OSC` or `.BIN` files, or **UPDATE BOOTLOADER** for an OSCBoot `.obl`. Each picker shows only its own file types. If your installed build has no **UPDATE BOOTLOADER** option, select the `.obl` under **UPDATE FIRMWARE** instead. This also applies to the original v0.2.1 build.
+Hold **F1 or F2** at reset. On **0.3.0**, copy Application `.OSC` or `.BIN` files to `/openosc/UPDATE`, or copy an OSCBoot `.obl` to `/oscboot/UPDATE`. Safely eject the USB disk, then choose **UPDATE FIRMWARE** or **UPDATE BOOTLOADER** respectively. Each picker reads only its own folder.
+
+**Installing 0.3.0 from 0.2.x?** The installed version still looks in `/openosc/UPDATE` for the `.obl`. Use **UPDATE BOOTLOADER** if available, otherwise **UPDATE FIRMWARE**. After the upgrade, use `/oscboot/UPDATE` for future `.obl` files. Existing files are not moved.
 
 | File | What it changes |
 |---|---|
-| Board-matched `.OSC` or board-tagged OpenOSC Application `.BIN` | Installs and verifies the Application at its linked address, then starts it. Later boots use the installed copy. |
-| Board-matched OSCBoot `.obl` | Replaces OSCBoot itself after a separate **REPLACE BOOTLOADER?** confirmation. Do not power off before it restarts. |
+| Board-matched `.OSC` or board-tagged OpenOSC Application `.BIN` | Installs and verifies the Application at its linked address. By default you can then delete the update file and choose whether to start the Application. |
+| Board-matched OSCBoot `.obl` | Replaces OSCBoot after a separate **REPLACE BOOTLOADER?** confirmation. Keep power connected through verification. By default you can then delete the `.obl` and choose whether to restart. |
 | `.hex` or address-suffixed OSCBoot `.bin` | SWD programmer inputs for [first installation or repair](Installation.md). Do not select these as Application updates. |
 
 The bootloader confirmation shows the selected image’s version, byte count and CRC32. The count and CRC cover the two installed segments in package order (reset, then body), excluding the `.obl` header. Older packages without a version field show **UNKNOWN** and remain installable.
+
+In **SETTINGS**, each update type has separate **Ask** (default), **Always** and **Never** choices for deletion and for restarting or starting the Application. Skipping the restart or launch returns to Recovery. A restart uses the normal startup configuration. An unattended install requested by OpenOSC always starts the verified Application without prompting; it keeps the file unless firmware deletion is set to **Always**.
 
 An interrupted Application write leaves OSCBoot available for another attempt. An interrupted **bootloader** write can require SWD even if the display stays blank. Keep the correct HEX and SWD backup before starting a self-update.
 
