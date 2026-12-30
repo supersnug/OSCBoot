@@ -15,6 +15,8 @@ The prebuilt files are in `dist/`. `pio run` builds both; outputs go to `.pio/bu
 
 ## SWD installation or repair
 
+The factory STM32H7B0 hardware checked for this guide had **RDP Level 1**, with proprietary code readout protection (**PCROP**) and write protection (**WRP**) both disabled. On that hardware, RDP alone blocked SWD reads and writes to internal flash; no PCROP or WRP change was needed.
+
 1. Identify the MCU and check protection with a programmer that supports its flash geometry. Connect under reset if the installed bootloader no longer runs.
 2. **STM32H7B0 at RDP Level 1** (for example, `0xBB`): SWD cannot read or program internal flash. Unlocking to Level 0 is required and mass-erases internal flash, including calibration at `0x0801C000–0x0801FFFF` and the installed Application. Before unlocking, verify an independently obtained, restorable backup of **this unit's** factory data. Without it, stop before the unlock. Restore the erased factory data from that backup; OSCBoot's sparse HEX omits it.
 

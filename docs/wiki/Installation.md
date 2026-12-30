@@ -2,6 +2,8 @@
 
 For the ZT-703S, read the [experimental ZT-703S guide](https://github.com/supersnug/OSCBoot/blob/main/docs/ZT703S_BOOTLOADER.md) before selecting an image. Use this procedure for a ZT-706S first installation or to restore OSCBoot after an interrupted self-update. If OSCBoot already starts, use [Updating](Updating.md) instead.
 
+On the factory STM32H7B0 hardware checked for this guide, **RDP was Level 1**, and **PCROP and WRP were both off**. RDP alone blocked SWD reads and writes to internal flash. No PCROP or WRP change was needed.
+
 1. Identify the **MCU fitted to the instrument**. The case label does not distinguish an original STM32H7B0 from a GD32H737 replacement. Download its matching sparse `.hex` from the [0.3.1 pre-release](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.1) and use a programmer that supports that MCU's sector geometry.
 2. **Check flash access before programming.** On an STM32H7B0 with read protection at Level 1 (for example, `RDP = 0xBB`), SWD cannot read or program internal flash. **Unlocking to Level 0 is required for SWD installation on that unit.** The transition mass-erases internal flash, including the unit's calibration. SWD cannot make a backup while Level 1 is active: before unlocking, obtain and verify a restorable copy of that unit's factory data by another supported method. If you cannot, stop before the unlock. Restore the erased factory data from that copy; the OSCBoot HEX does not contain it.
 
