@@ -1,8 +1,8 @@
 # Update from the device
 
-Hold **F1 or F2** at reset. On **0.3.0**, copy Application `.OSC` or `.BIN` files to `/openosc/UPDATE`, or copy an OSCBoot `.obl` to `/oscboot/UPDATE`. Safely eject the USB disk, then choose **UPDATE FIRMWARE** or **UPDATE BOOTLOADER** respectively. Each picker reads only its own folder.
+Hold **F1 or F2** at reset. On **0.3.x**, copy Application `.OSC` or `.BIN` files to `/openosc/UPDATE`, or copy an OSCBoot `.obl` to `/oscboot/UPDATE`. Safely eject the USB disk, then choose **UPDATE FIRMWARE** or **UPDATE BOOTLOADER** respectively. Each picker reads only its own folder.
 
-**Installing 0.3.0 from 0.2.x?** The installed version still looks in `/openosc/UPDATE` for the `.obl`. Use **UPDATE BOOTLOADER** if available, otherwise **UPDATE FIRMWARE**. After the upgrade, use `/oscboot/UPDATE` for future `.obl` files. Existing files are not moved.
+**Installing 0.3.1 from 0.2.x?** The installed version still looks in `/openosc/UPDATE` for the `.obl`. Use **UPDATE BOOTLOADER** if available, otherwise **UPDATE FIRMWARE**. After the upgrade, use `/oscboot/UPDATE` for future `.obl` files. Existing files are not moved.
 
 | File | What it changes |
 |---|---|

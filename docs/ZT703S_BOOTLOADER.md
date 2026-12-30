@@ -7,7 +7,7 @@ These builds use OpenOSC's ZT-703S board configuration, including the PC10 power
 | Original STM32H7B0 | [STM32 HEX](../dist/OSCBoot-ZT703S-STM32H7B0.hex) | [STM32 OBL](../dist/OSCBoot-ZT703S-STM32H7B0.obl) |
 | Replacement GD32H737VMT6 | [GD32 HEX](../dist/OSCBoot-ZT703S-GD32H737.hex) | [GD32 OBL](../dist/OSCBoot-ZT703S-GD32H737.obl) |
 
-In the [v0.3.0 release assets](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.0), choose a file labeled **Experimental** with **ZT703S** and the matching MCU in its name. The `.obl` installer checks both identifiers before erasing anything. An SWD programmer does not perform this check.
+In the [v0.3.1 release assets](https://github.com/supersnug/OSCBoot/releases/tag/v0.3.1), choose a file labeled **Experimental** with **ZT703S** and the matching MCU in its name. The `.obl` installer checks both identifiers before erasing anything. An SWD programmer does not perform this check.
 
 ## Build and verification
 

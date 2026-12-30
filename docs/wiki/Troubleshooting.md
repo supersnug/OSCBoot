@@ -3,10 +3,10 @@
 | Symptom | What to check |
 |---|---|
 | Scope starts the Application instead of the menu | Hold F1 **or** F2 before resetting and keep it held through startup. |
-| Image is missing from the picker | Check the folder and extension: `/openosc/UPDATE` for Applications, `/oscboot/UPDATE` for bootloader packages on 0.3.0. Eject the USB disk on the computer. |
+| Image is missing from the picker | Check the folder and extension: `/openosc/UPDATE` for Applications, `/oscboot/UPDATE` for bootloader packages on 0.3.x. Eject the USB disk on the computer. |
 | Image is rejected | Check the MCU in the filename. Use an intact `.OSC`, a board-tagged Application `.BIN`, or the matching `.obl`. A `.ZTK`, untagged BIN, or SWD segment is not an Application update. |
 | Application installation was interrupted | Enter the bootloader menu and reinstall the complete Application file. |
-| Blue fault notice | OSCBoot recorded a processor fault or unexpected interrupt before resetting. On 0.3.0, F1 on the short notice opens a compact diagnostic log; any other key enters Recovery. In the detailed view, any key enters Recovery. Choose the initial view in **SETTINGS**. |
+| Blue fault notice | OSCBoot recorded a processor fault or unexpected interrupt before resetting. On 0.3.x, F1 on the short notice opens a compact diagnostic log; any other key enters Recovery. In the detailed view, any key enters Recovery. Choose the initial view in **SETTINGS**. |
 | **SWD RECOVERY NEEDED**, or a blank display after an interrupted loader write | A bootloader write failed or the boot-time check found a missing or damaged loader image. [Restore the matching OSCBoot HEX via SWD](Installation.md). A damaged loader cannot always display an error. |
 | Programmer refuses a flash range | Verify its MCU support, sector geometry and existing SWD access. Stop if it requires mass erase or a security-level change. |
 

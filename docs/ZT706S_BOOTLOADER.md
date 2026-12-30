@@ -33,7 +33,7 @@ The STM32 map beyond the nominal 128 KiB relies on the ZT-706S/OpenOSC layout. T
 
 ## Field use
 
-On OSCBoot 0.3.0, copy Application files into `/openosc/UPDATE` or bootloader `.obl` files into `/oscboot/UPDATE`, safely eject the USB volume, and select **UPDATE FIRMWARE** or **UPDATE BOOTLOADER**, respectively. To install 0.3.0 from an older build, put its `.obl` in the old `/openosc/UPDATE` directory. If the older menu has only **UPDATE FIRMWARE**, select it there.
+On OSCBoot 0.3.x, copy Application files into `/openosc/UPDATE` or bootloader `.obl` files into `/oscboot/UPDATE`, safely eject the USB volume, and select **UPDATE FIRMWARE** or **UPDATE BOOTLOADER**, respectively. To install 0.3.1 from 0.2.x, put its `.obl` in the old `/openosc/UPDATE` directory. If the older menu has only **UPDATE FIRMWARE**, select it there.
 
 **SETTINGS** controls the splash duration, startup destination and fault notice. Use the arrows to edit, **MENU** to save, or **F4** to discard. Preferences are stored in `/oscboot/SETTINGS` on external flash and survive both kinds of firmware update. Formatting the disk resets them. The defaults are a one-second splash, start the Application, and a short fault notice. Turning the splash off skips the logo entirely. Holding F1/F2 or recording a bootloader fault still enters Recovery.
 
@@ -45,4 +45,4 @@ On OSCBoot 0.3.0, copy Application files into `/openosc/UPDATE` or bootloader `.
 
 ## Verification boundary
 
-Both targets were cross-compiled against OpenOSC `v0.24.7` (`dab723a8`). The generated HEX address/data records were checked against the SWD BINs. `tools/loader_update_test.cpp` exercises the real package reader and write sequence on a Linux host with simulated flash, including a wrong board, CRC failures, short files and a write failure injected at every operation. OSCBoot 0.3.0 has been tested on hardware. The simulation does not emulate brownouts within individual flash programming pulses, and hardware testing has not been confirmed for every model/MCU combination.
+Both targets were cross-compiled against OpenOSC `v0.24.8` (`4b2ed0dc`). The generated HEX address/data records were checked against the SWD BINs. `tools/loader_update_test.cpp` exercises the real package reader and write sequence on a Linux host with simulated flash, including a wrong board, CRC failures, short files and a write failure injected at every operation. The simulation does not emulate brownouts within individual flash programming pulses, and hardware testing has not been confirmed for every model/MCU combination.
