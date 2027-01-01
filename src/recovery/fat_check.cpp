@@ -6,8 +6,9 @@ namespace openosc {
 namespace {
 VolumeGuard::Workspace workspace;
 }
-FatCheckOperation::FatCheckOperation(BlockDevice& disk, Display& screen)
-    : disk_(disk), guard_(disk, *this, workspace), checker_(guard_.checker()), screen_(screen) {}
+FatCheckOperation::FatCheckOperation(BlockDevice& disk, Display& screen, bool plainScreen)
+    : disk_(disk), guard_(disk, *this, workspace), checker_(guard_.checker()), screen_(screen),
+      plainScreen_(plainScreen) {}
 
 bool FatCheckOperation::inspectForStartup(bool recover) {
     if (!recover && !disk_.readOnly() && !disk_.changed()) return true;
@@ -34,8 +35,10 @@ void FatCheckOperation::progress(const char* phase, uint32_t done, uint32_t tota
     screen_.progress(phase, done, total);
 }
 bool FatCheckOperation::inspect() {
-    screen_.clear();
-    screen_.text(8, 10, "CHECK FAT (READ ONLY)", Display::Cyan);
+    if (!plainScreen_) {
+        screen_.clear();
+        screen_.text(8, 10, "CHECK FAT (READ ONLY)", Display::Cyan);
+    }
     bool success = checker_.check();
     if (!success || checker_.report().needsExplicitRepair()) disk_.protect();
     fingerprint_ = checker_.report().fingerprint;
@@ -48,8 +51,10 @@ void FatCheckOperation::finishInspection() {
         guard_.verify(true, false);
 }
 bool FatCheckOperation::repair() {
-    screen_.clear();
-    screen_.text(8, 10, "REPAIR FAT", Display::Cyan);
+    if (!plainScreen_) {
+        screen_.clear();
+        screen_.text(8, 10, "REPAIR FAT", Display::Cyan);
+    }
     bool retry;
     if (!guard_.retryRoot(fingerprint_, retry)) return false;
     if (retry) { fingerprint_ = checker_.report().fingerprint; return true; }
@@ -59,8 +64,10 @@ bool FatCheckOperation::repair() {
     return done && guard_.verify(false, false);
 }
 bool FatCheckOperation::restoreMirror() {
-    screen_.clear();
-    screen_.text(8, 10, "RESTORE FAT COPY", Display::Cyan);
+    if (!plainScreen_) {
+        screen_.clear();
+        screen_.text(8, 10, "RESTORE FAT COPY", Display::Cyan);
+    }
     disk_.readOnly_ = false;
     const bool restored = checker_.restoreMirror(fingerprint_);
     disk_.protect();

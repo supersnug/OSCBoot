@@ -35,7 +35,9 @@ struct VersionRecord {
 struct ImageInfo {
     const char* version;
     uint32_t bytes, crc;
+    bool stock = false;
 };
+bool stockCandidate(const char* path);
 bool candidate(const char* path);
 bool installedIntact();
 const char* stage(const char* path, Display& screen);

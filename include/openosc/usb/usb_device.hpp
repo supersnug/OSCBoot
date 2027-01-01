@@ -26,6 +26,7 @@ public:
     enum class Stop { Done, Confirm, Failed };
     Stop stop(bool confirmed = false);
     bool service(); // True while the bulk transport is idle.
+    bool hostBusy() const { return usbHostClaimed && !probe_.released(); }
     uint32_t state() const;
 private:
     BlockDevice& disk_;

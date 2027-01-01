@@ -22,7 +22,7 @@ bool ImageCatalog::load(unsigned page) {
     FRESULT result;
     while ((result = f_readdir(&directory, &info)) == FR_OK && info.fname[0]) {
         if (info.fattrib & (AM_DIR | AM_HID | AM_SYS)) continue;
-        const bool matches = bootloader_ ? loader::candidate(info.fname)
+        const bool matches = bootloader_ ? (loader::candidate(info.fname) || loader::stockCandidate(info.fname))
                                          : ImageFile::kind(info.fname) != ImageFile::Kind::Unsupported;
         if (!matches) continue;
         if (total_ >= page * PageSize && count_ < PageSize)

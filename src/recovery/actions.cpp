@@ -168,6 +168,13 @@ void RecoveryController::perform() {
         Watchdog::expect(LongOperationMs);
         views_.bootloaderProgress(catalog_.name(file_), "DO NOT POWER OFF");
         if (loader::install(screen_)) screen_.haltForSwdRecovery();
+        // Keep the only rollback copy. Never offer post-update deletion for stock.
+        if (loader::stagedInfo().stock) {
+            state_ = State::FinishUpdate;
+            yes_ = true;
+            drawConfirm();
+            return;
+        }
         afterInstall();
         return;
     }

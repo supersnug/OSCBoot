@@ -7,6 +7,7 @@
 #include <sys/mman.h>
 #include <algorithm>
 #include <cassert>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -184,4 +185,37 @@ int main(int argc, char** argv) {
         assert(chip[layout::CalibrationBase - loader::ResetBase] == 0x55);
         assert(chip[layout::ApplicationBase - loader::ResetBase] == 0x55);
     }
+#ifndef OPENOSC_GD32H737
+    // Optional private input; never check a unit's factory data into the repo.
+    if (const auto* path = std::getenv("OSCBOOT_FACTORY_BACKUP")) {
+        std::ifstream stream(path, std::ios::binary);
+        file.assign(std::istreambuf_iterator<char>(stream), {});
+        assert(file.size() == layout::FactoryBytes);
+        const auto backup = file;
+        std::memset(chip, 0x55, ChipBytes);
+        std::memcpy(chip + loader::ResetBytes, file.data() + loader::ResetBytes,
+                    layout::FactoryBytes - loader::ResetBytes);
+        operations = failAt = 0;
+        for (const auto pos : {0u, 4u, 7u * 4, loader::ResetBytes}) {
+            file[pos] ^= 1;
+            assert(loader::stage("backup.BIN", screen));
+            assert(loader::install(screen) && !operations);
+            file = backup;
+        }
+        constexpr char prefix[] = "update_gen_";
+        auto marker = std::search(file.begin(), file.end(), prefix, prefix + sizeof prefix - 1);
+        assert(marker != file.end());
+        *marker = 'X';
+        assert(loader::stage("backup.BIN", screen) && loader::install(screen) && !operations);
+        file = backup;
+        assert(!loader::stage("backup.BIN", screen) && loader::stagedInfo().stock);
+        assert(!loader::install(screen));
+        assert(!std::memcmp(chip, backup.data(), layout::FactoryBytes));
+        assert(chip[layout::ApplicationBase - loader::ResetBase] == 0x55);
+        assert(chip[loader::BodyBase - loader::ResetBase] == 0xff);
+        // A build with different non-vector bytes is recognized by structure.
+        file[loader::ResetBytes - 1] ^= 1;
+        assert(!loader::stage("different-revision.bin", screen));
+    }
+#endif
 }

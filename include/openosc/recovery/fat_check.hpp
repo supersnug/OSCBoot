@@ -6,7 +6,7 @@
 namespace openosc {
 class FatCheckOperation final : private fat::Observer {
 public:
-    FatCheckOperation(BlockDevice& disk, Display& screen);
+    FatCheckOperation(BlockDevice& disk, Display& screen, bool plainScreen = false);
     bool inspectForStartup(bool recover = true);
     bool inspect();
     void finishInspection();
@@ -25,6 +25,7 @@ private:
     void progress(const char* phase, uint32_t done, uint32_t total) override;
     fat::Checker& checker_;
     Display& screen_;
+    bool plainScreen_;
     uint32_t fingerprint_ = 0, lastDraw_ = 0;
 };
 }

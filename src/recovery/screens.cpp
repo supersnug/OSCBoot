@@ -44,7 +44,7 @@ void RecoveryScreens::files(const ImageCatalog& catalog, unsigned selected) {
     frame(title, "LEFT/RIGHT=PAGE  MENU=OK  F4=BACK");
     screen_.text(8, 34, "PAGE:"); screen_.number(44, 34, catalog.page() + 1);
     screen_.text(110, 34, "FILES:"); screen_.number(152, 34, catalog.total());
-    if (!catalog.count()) screen_.text(8, 66, catalog.bootloader() ? "NO .OBL FILES. COPY FROM PC."
+    if (!catalog.count()) screen_.text(8, 66, catalog.bootloader() ? "NO BOOTLOADER FILES. COPY FROM PC."
                                                                    : "NO .OSC OR .BIN FILES. COPY FROM PC.");
     for (unsigned i = 0; i < catalog.count(); ++i) {
         if (i == selected) screen_.rectangle(8, 56 + i * 28, 304, 22, Display::Selected);
@@ -101,7 +101,7 @@ void RecoveryScreens::confirm(const char* title, const char* detail, bool yes,
     screen_.present();
 }
 void RecoveryScreens::bootloaderConfirm(const char* filename, const loader::ImageInfo& image, bool yes) {
-    frame("REPLACE BOOTLOADER?", ConfirmKeys);
+    frame(image.stock ? "RESTORE STOCK BOOTLOADER?" : "REPLACE BOOTLOADER?", ConfirmKeys);
     screen_.text(8, 40, filename);
     screen_.text(8, 64, "VERSION:"); screen_.text(62, 64, image.version);
     screen_.text(8, 82, "IMAGE BYTES:"); screen_.number(86, 82, image.bytes);

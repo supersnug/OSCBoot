@@ -1,6 +1,7 @@
 #include "openosc/update/loader_update.hpp"
 #include "openosc/update/crc32.hpp"
 #include "openosc/update/internal_flash.hpp"
+#include "openosc/update/stock_image.hpp"
 #include "ff.h"
 #include <algorithm>
 #include <cstring>
@@ -21,6 +22,26 @@ bool exact(FIL& file, void* destination, unsigned size) {
 bool validSize(uint32_t size, uint32_t capacity) {
     return size >= 16 && size <= capacity && size % layout::ProgramBytes == 0;
 }
+#ifndef OPENOSC_GD32H737
+const char* readStock(FIL& file, Display& screen) {
+    if (f_size(&file) != layout::FactoryBytes) return "INVALID FACTORY BACKUP SIZE";
+    for (unsigned offset = 0; offset < layout::FactoryBytes; offset += 4096) {
+        screen.progress("CHECKING FILE", offset, layout::FactoryBytes);
+        if (!exact(file, image + offset, 4096)) return "FACTORY BACKUP READ FAILED";
+    }
+    if (!stock::compatible(image)) return "UNRECOGNIZED FACTORY BOOTLOADER";
+    const auto* calibration = reinterpret_cast<const uint8_t*>(layout::CalibrationBase);
+    if (std::memcmp(image + ResetBytes, calibration, layout::FactoryBytes - ResetBytes))
+        return "FACTORY DATA DOES NOT MATCH";
+    const auto crc = Crc32::compute(image, ResetBytes);
+    header = {};
+    header.resetBytes = ResetBytes;
+    header.resetCrc = crc;
+    info = {"FACTORY", ResetBytes, crc, true};
+    screen.progress("CHECKING FILE", layout::FactoryBytes, layout::FactoryBytes);
+    return nullptr;
+}
+#endif
 const char* imageVersion(const uint8_t* boot, unsigned size) {
     constexpr unsigned offset = VectorBytes + sizeof(Header);
     if (size < offset + sizeof(VersionRecord) ||
@@ -134,13 +155,27 @@ bool candidate(const char* path) {
     const char* dot = std::strrchr(path, '.');
     return dot && !strcasecmp(dot, ".obl");
 }
+bool stockCandidate(const char* path) {
+#ifndef OPENOSC_GD32H737
+    const char* dot = std::strrchr(path, '.');
+    return dot && !strcasecmp(dot, ".bin");
+#else
+    (void)path;
+    return false;
+#endif
+}
 const ImageInfo& stagedInfo() { return info; }
 const char* stage(const char* path, Display& screen) {
     ready = false;
     info = {};
     FIL file{};
     if (f_open(&file, path, FA_READ) != FR_OK) return "CANNOT OPEN BOOTLOADER";
-    const char* error = readImage(file, screen);
+    const char* error;
+#ifndef OPENOSC_GD32H737
+    if (stockCandidate(path)) error = readStock(file, screen);
+    else
+#endif
+        error = readImage(file, screen);
     if (f_close(&file) != FR_OK && !error) error = "CANNOT CLOSE BOOTLOADER";
     ready = !error;
     return error;
@@ -159,6 +194,11 @@ const char* install(Display& screen) {
         error = flash.error();
     } else if (!std::all_of(reset, reset + prefix, [](uint8_t byte) { return byte == 0xff; })) {
         error = "BOOTLOADER ERASE VERIFY FAILED";
+    } else if (info.stock && (!flash.eraseSector(BodyBase) ||
+               *reinterpret_cast<const uint32_t*>(BodyBase) != 0xffffffffu)) {
+        // The factory loader tests this entry before launching it. Do not let it
+        // start the former OSCBoot body after its reset segment has been replaced.
+        error = "CANNOT CLEAR OLD LOADER ENTRY";
     } else if (!writePart(flash, BodyBase, image + header.resetBytes, header.bodyBytes, screen, written) ||
                !writePart(flash, ResetBase, image, header.resetBytes, screen, written)) {
         error = flash.error();
@@ -170,6 +210,11 @@ const char* install(Display& screen) {
             error = flash.error();
         else if (!readbackMatches(reset, screen, verified))
             error = "BOOTLOADER READBACK FAILED";
+#ifndef OPENOSC_GD32H737
+        else if (info.stock && std::memcmp(image + ResetBytes,
+                 reinterpret_cast<const void*>(layout::CalibrationBase), layout::FactoryBytes - ResetBytes))
+            error = "FACTORY DATA READBACK FAILED";
+#endif
     }
     flash.lock();
     if (!error) screen.progress("UPDATE VERIFIED", 1, 1);
