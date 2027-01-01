@@ -19,7 +19,9 @@ OSCBoot is distributed under the GNU GPL v3 and is based on OpenOSC Recovery.
 
 Run `pio run` for the two ZT-706S targets. For the experimental ZT-703S targets, run `pio run -e zt703s_bootloader -e zt703s_gd32h737_bootloader`.
 
-Choose the files for both your scope model and MCU. Use the [installer `.ZTK`](https://github.com/supersnug/OSCBoot-Installer) with the matching `.obl` for a factory STM32 first install. Use the sparse `.hex` for a replacement MCU or SWD repair, and `.obl` under **UPDATE BOOTLOADER** for self-updates. See the [ZT-706S installation guide](https://github.com/supersnug/OSCBoot/wiki/ZT-706S) or [experimental ZT-703S guide](https://github.com/supersnug/OSCBoot/wiki/ZT-703S) for flash ranges and hardware verification limits. The [OpenOSC Application](https://github.com/bve/OpenOSC) is built and distributed separately.
+**First install on a stock STM32 scope:** follow [Install OSCBoot via USB](https://github.com/supersnug/OSCBoot/wiki/Installation). The guide pairs the installer `.ZTK` with the correct `.obl` for each model.
+
+If OSCBoot already starts, use [UPDATE BOOTLOADER](https://github.com/supersnug/OSCBoot/wiki/Updating). For a GD32 replacement MCU or an unbootable loader, use [SWD installation and repair](https://github.com/supersnug/OSCBoot/wiki/SWD-installation-and-repair). The [OpenOSC Application](https://github.com/bve/OpenOSC) is installed separately.
 
 ### Restore the STM32 factory bootloader
 
