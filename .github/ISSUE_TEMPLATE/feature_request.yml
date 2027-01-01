@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        OSCBoot handles boot, SWD installation and bootloader self-updates (`.obl`). Please suggest changes to other Recovery features in [OpenOSC upstream](https://github.com/bve/OpenOSC/issues/new/choose).
+        OSCBoot handles boot, SWD installation and the UPDATE BOOTLOADER menu. For the factory USB installer (`.ZTK`), use the [Installer tracker](https://github.com/supersnug/OSCBoot-Installer/issues). Suggest changes to inherited Recovery features in [OpenOSC upstream](https://github.com/bve/OpenOSC/issues/new/choose).
   - type: dropdown
     id: area
     attributes:

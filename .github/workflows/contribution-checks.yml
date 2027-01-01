@@ -1,0 +1,42 @@
+name: Contribution checks
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Pull request number to recheck on main
+        required: true
+        type: number
+
+permissions: {}
+
+concurrency:
+  group: contribution-checks-${{ github.event.pull_request.number || inputs.pull_request }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+
+jobs:
+  contribution-checks:
+    name: Check the PR description from the base branch
+    if: github.ref == 'refs/heads/main' && github.repository == 'supersnug/OSCBoot'
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Both triggers use main. The proposed changes must never run in this job.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/check_pull_request.py
+          sparse-checkout-cone-mode: false
+      - name: Verify linked issue and contribution agreement
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/check_pull_request.py

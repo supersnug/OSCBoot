@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: OSCBoot Installer (factory USB updater)
+    url: https://github.com/supersnug/OSCBoot-Installer/issues
+    about: Report problems with the .ZTK installer, including its backup, USB transfer, package search, and installation. Issues in OSCBoot's UPDATE BOOTLOADER menu belong here instead.
   - name: OpenOSC Recovery issue (upstream)
     url: https://github.com/bve/OpenOSC/issues/new/choose
     about: Report Recovery issues there, except OSCBoot self-updates (.obl), which belong here.

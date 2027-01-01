@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Updating OSCBoot itself (`.obl`)? Report it here.** For other Recovery issues, including Application updates (`.OSC` / `.BIN`), USB disk, filesystem and calibration, use the [OpenOSC tracker](https://github.com/bve/OpenOSC/issues/new/choose).
+        **Using UPDATE BOOTLOADER in OSCBoot? Report it here.** For the factory USB installer (`.ZTK`), use the [Installer tracker](https://github.com/supersnug/OSCBoot-Installer/issues). For inherited Recovery issues, including Application updates (`.OSC` / `.BIN`), USB disk, filesystem and calibration, use the [OpenOSC tracker](https://github.com/bve/OpenOSC/issues/new/choose).
         Search existing issues first. Please describe one problem and omit factory dumps and calibration backups. For security issues, see the [private reporting policy](https://github.com/Sarulean/OSCBoot/security/policy).
   - type: dropdown
     id: area

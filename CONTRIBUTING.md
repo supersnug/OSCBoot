@@ -6,6 +6,7 @@ Bug reports, hardware results, documentation corrections and patches are welcome
 
 | What happened? | Where to go |
 | --- | --- |
+| The factory `.ZTK` installer failed to back up the unit, expose its USB disk, find the `.obl`, or install it | [OSCBoot Installer issues](https://github.com/supersnug/OSCBoot-Installer/issues) |
 | OSCBoot would not start after SWD installation, did not enter the menu with F1/F2, or did not hand off to the Application | [OSCBoot issues](https://github.com/Sarulean/OSCBoot/issues/new/choose) |
 | OSCBoot failed to **update itself** using a `.obl` file, including a failure after confirming **REPLACE BOOTLOADER?** | [OSCBoot issues](https://github.com/Sarulean/OSCBoot/issues/new/choose) |
 | Another Recovery feature failed: installing an OpenOSC **Application** (`.OSC` or board-tagged `.BIN`), mounting the USB disk, checking the filesystem, or handling calibration | [OpenOSC issues (upstream)](https://github.com/bve/OpenOSC/issues/new/choose) |
@@ -36,7 +37,9 @@ For packaging or flash changes, check the [ZT-706S flash map](https://github.com
 
 ## Pull requests
 
-Keep each PR focused. Link the related OSCBoot issue if there is one, explain the observable change, and list the targets and checks you ran. Distinguish hardware from simulation and mention what was not tested. Documentation-only changes do not need a firmware build. Update the installation or update guide if users need to do something differently.
+Keep each PR focused. In the description, use `Fixes #123` to close an existing **OSCBoot** issue on merge or `Refs #123` to leave it open. If there is no matching issue, open one first. Check the contribution licensing box in the PR template. GitHub verifies both the issue reference and the agreement for PRs to `main`. Repository admins can still push directly for releases and maintenance without creating an issue.
+
+Explain the observable change and list the targets and checks you ran. Distinguish hardware from simulation and mention what was not tested. Documentation-only changes do not need a firmware build. Update the installation or update guide if users need to do something differently.
 
 ## Contribution licensing
 
